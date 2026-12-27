@@ -9,9 +9,9 @@ router = APIRouter(prefix="/users", tags=["Users"])
 @router.get("/me", response_model=UserProfileOut)
 def get_me(user: AuthenticatedUser = Depends(get_current_user)):
     db = get_user_supabase(user.access_token)
-    res = db.table("profiles").select("*").eq("id", user.id).maybe_single().execute()
+    res = db.table("profiles").select("*").eq("id", user.id).limit(1).execute()
     if res.data:
-        return res.data
+        return res.data[0]
 
     # Ensure profile exists if trigger hasn't fired
     default_name = (user.email.split("@")[0] if user.email else "Student")

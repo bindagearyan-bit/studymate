@@ -3,6 +3,7 @@ import json
 from fastapi import HTTPException, status
 from google import genai
 from google.genai import types
+from pydantic import ValidationError
 from app.core.config import get_settings
 from app.schemas.domain import (
     GeneratedFlashcardBatch,
@@ -27,7 +28,10 @@ def _get_client() -> genai.Client:
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="GEMINI_API_KEY is not configured on the backend.",
         )
-    return genai.Client(api_key=settings.GEMINI_API_KEY)
+    return genai.Client(
+        api_key=settings.GEMINI_API_KEY,
+        http_options=types.HttpOptions(timeout=45000),
+    )
 
 
 def _chunk_text(text: str, chunk_size: int = MAX_CHUNK_CHARS) -> list[str]:
@@ -40,6 +44,34 @@ def _chunk_text(text: str, chunk_size: int = MAX_CHUNK_CHARS) -> list[str]:
         chunks.append(text[start:end])
         start = end - 400 if end < len(text) else end
     return chunks
+
+
+def _handle_gemini_error(exc: Exception, operation: str) -> HTTPException:
+    if isinstance(exc, (ValidationError, json.JSONDecodeError)):
+        return HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail=f"Gemini returned an invalid structured response during {operation}. Please retry.",
+        )
+    msg = str(exc).lower()
+    if "api_key_invalid" in msg or "api key not valid" in msg or "403" in msg or "401" in msg:
+        return HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="Gemini API authentication failed. Please verify GEMINI_API_KEY.",
+        )
+    if "429" in msg or "resource_exhausted" in msg or "quota" in msg or "rate" in msg:
+        return HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Gemini API rate limit or quota exceeded. Please wait a moment and try again.",
+        )
+    if "timeout" in msg or "timed out" in msg or "deadline" in msg:
+        return HTTPException(
+            status_code=status.HTTP_504_GATEWAY_TIMEOUT,
+            detail="Gemini API request timed out. Try a smaller document or fewer items.",
+        )
+    return HTTPException(
+        status_code=status.HTTP_502_BAD_GATEWAY,
+        detail=f"Gemini {operation} failed due to an upstream network or service error.",
+    )
 
 
 def generate_flashcards_with_gemini(
@@ -75,17 +107,21 @@ def generate_flashcards_with_gemini(
                     temperature=0.4,
                 ),
             )
+            if not response or not response.text:
+                raise HTTPException(
+                    status_code=status.HTTP_502_BAD_GATEWAY,
+                    detail="Gemini returned an empty response during flashcard generation.",
+                )
             payload = GeneratedFlashcardBatch.model_validate_json(response.text)
             for item in payload.flashcards:
                 h = compute_content_hash(item.question, item.answer)
                 if h not in seen_hashes:
                     seen_hashes.add(h)
                     collected.append(item)
+        except HTTPException:
+            raise
         except Exception as exc:
-            raise HTTPException(
-                status_code=status.HTTP_502_BAD_GATEWAY,
-                detail=f"Gemini flashcard generation failed: {exc}",
-            ) from exc
+            raise _handle_gemini_error(exc, "flashcard generation") from exc
 
     return collected[:count]
 
@@ -116,13 +152,17 @@ def generate_quiz_with_gemini(
                 temperature=0.4,
             ),
         )
+        if not response or not response.text:
+            raise HTTPException(
+                status_code=status.HTTP_502_BAD_GATEWAY,
+                detail="Gemini returned an empty response during quiz generation.",
+            )
         parsed = GeneratedQuizBatch.model_validate_json(response.text)
         return parsed.questions[:count]
+    except HTTPException:
+        raise
     except Exception as exc:
-        raise HTTPException(
-            status_code=status.HTTP_502_BAD_GATEWAY,
-            detail=f"Gemini quiz generation failed: {exc}",
-        ) from exc
+        raise _handle_gemini_error(exc, "quiz generation") from exc
 
 
 def generate_meme_concept_with_gemini(
@@ -149,10 +189,14 @@ def generate_meme_concept_with_gemini(
                 temperature=0.7,
             ),
         )
+        if not response or not response.text:
+            raise HTTPException(
+                status_code=status.HTTP_502_BAD_GATEWAY,
+                detail="Gemini returned an empty response during MemeMind generation.",
+            )
         raw = json.loads(response.text)
         return GeneratedMemePayload.model_validate(raw)
+    except HTTPException:
+        raise
     except Exception as exc:
-        raise HTTPException(
-            status_code=status.HTTP_502_BAD_GATEWAY,
-            detail=f"Gemini MemeMind generation failed: {exc}",
-        ) from exc
+        raise _handle_gemini_error(exc, "MemeMind generation") from exc

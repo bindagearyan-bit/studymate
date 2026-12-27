@@ -20,10 +20,10 @@ class UserProfileUpdate(BaseModel):
 class GeneratedFlashcardItem(BaseModel):
     question: str = Field(min_length=3)
     answer: str = Field(min_length=1)
-    simple_explanation: str = ""
-    example: str = ""
-    topic: str = "General"
-    difficulty: Literal["easy", "medium", "hard"] = "medium"
+    simple_explanation: str
+    example: str
+    topic: str
+    difficulty: Literal["easy", "medium", "hard"]
 
 
 class GeneratedFlashcardBatch(BaseModel):
@@ -62,8 +62,8 @@ class GeneratedQuizQuestion(BaseModel):
     question: str = Field(min_length=5)
     options: list[str] = Field(min_length=4, max_length=4)
     correct_index: int = Field(ge=0, le=3)
-    explanation: str = ""
-    topic: str = "General"
+    explanation: str
+    topic: str
 
 
 class GeneratedQuizBatch(BaseModel):

@@ -44,21 +44,22 @@ def submit_review(
         .select("id, set_id")
         .eq("id", payload.flashcard_id)
         .eq("user_id", user.id)
-        .maybe_single()
+        .limit(1)
         .execute()
     )
     if not card_res.data:
         raise HTTPException(status_code=404, detail="Flashcard not found.")
+    card_row = card_res.data[0]
 
     rec_res = (
         db.table("revision_records")
         .select("*")
         .eq("user_id", user.id)
         .eq("flashcard_id", payload.flashcard_id)
-        .maybe_single()
+        .limit(1)
         .execute()
     )
-    prev = rec_res.data or {}
+    prev = rec_res.data[0] if rec_res.data else {}
     ease, interval, reps, mastery, next_review, xp = calculate_sm2(
         rating=payload.rating,
         prev_ease=float(prev.get("ease_factor", 2.5)),
@@ -86,7 +87,7 @@ def submit_review(
     db.table("study_sessions").insert(
         {
             "user_id": user.id,
-            "set_id": card_res.data["set_id"],
+            "set_id": card_row["set_id"],
             "cards_reviewed": 1,
             "duration_seconds": 30,
             "xp_earned": xp,
@@ -98,18 +99,19 @@ def submit_review(
         db.table("profiles")
         .select("xp_total, streak_days, last_study_date")
         .eq("id", user.id)
-        .maybe_single()
+        .limit(1)
         .execute()
     )
     if prof.data:
+        p = prof.data[0]
         today_str = date.today().isoformat()
-        last_date = prof.data.get("last_study_date")
-        streak = prof.data.get("streak_days", 0)
+        last_date = p.get("last_study_date")
+        streak = p.get("streak_days", 0)
         if last_date != today_str:
             streak = streak + 1
         db.table("profiles").update(
             {
-                "xp_total": prof.data.get("xp_total", 0) + xp,
+                "xp_total": p.get("xp_total", 0) + xp,
                 "streak_days": streak,
                 "last_study_date": today_str,
             }

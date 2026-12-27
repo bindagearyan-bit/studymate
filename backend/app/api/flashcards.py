@@ -117,9 +117,9 @@ async def generate_flashcards(
         db.table("revision_records").insert(rev_rows).execute()
 
     xp_earned = 50
-    prof = db.table("profiles").select("xp_total").eq("id", user.id).maybe_single().execute()
+    prof = db.table("profiles").select("xp_total").eq("id", user.id).limit(1).execute()
     if prof.data:
-        db.table("profiles").update({"xp_total": prof.data["xp_total"] + xp_earned}).eq(
+        db.table("profiles").update({"xp_total": prof.data[0]["xp_total"] + xp_earned}).eq(
             "id", user.id
         ).execute()
 
