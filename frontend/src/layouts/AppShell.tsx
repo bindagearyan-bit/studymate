@@ -13,6 +13,7 @@ import {
   Bell,
 } from 'lucide-react';
 import { useAuth } from '../store/AuthContext';
+import { WorkspaceDecorations } from '../components/Decorations';
 
 const navItems = [
   { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -44,8 +45,9 @@ export const AppShell: React.FC<{
     .toUpperCase();
 
   return (
-    <div className="min-h-screen bg-nb-cream bg-dots text-nb-black">
-      <div className="max-w-[1400px] mx-auto px-4 lg:px-8 py-4 lg:py-6 flex gap-6">
+    <div className="min-h-screen bg-nb-cream bg-dots text-nb-black relative">
+      <WorkspaceDecorations />
+      <div className="max-w-[1400px] mx-auto px-4 lg:px-8 py-4 lg:py-6 flex gap-6 relative z-10">
         {/* Desktop Sticky Sidebar */}
         <aside className="hidden lg:flex flex-col w-64 shrink-0 sticky top-6 h-[calc(100vh-3rem)] bg-nb-white border-2 border-nb-black shadow-brutal rounded-xl p-5 justify-between">
           <div className="space-y-6">

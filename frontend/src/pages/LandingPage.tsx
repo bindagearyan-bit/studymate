@@ -20,6 +20,11 @@ import {
   Star,
 } from 'lucide-react';
 import { useAuth } from '../store/AuthContext';
+import {
+  FloatingHeroDecorations,
+  DecorativeArrow,
+  SectionDivider,
+} from '../components/Decorations';
 
 const workflowSteps = [
   { num: '01', title: 'UPLOAD', desc: 'Upload PDFs, DOCX files or paste study notes.', color: 'bg-nb-yellow' },
@@ -132,15 +137,7 @@ export const LandingPage: React.FC = () => {
 
       {/* 1. Hero Section */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 pb-16 relative">
-        {/* Decorative Floating Stickers */}
-        <motion.div
-          animate={{ y: [0, -8, 0], rotate: [0, 6, 0] }}
-          transition={{ duration: 4.5, repeat: Infinity, ease: 'easeInOut' }}
-          className="hidden lg:flex absolute top-6 right-12 w-11 h-11 bg-nb-yellow border-2 border-nb-black shadow-brutal-sm rounded-lg items-center justify-center font-display font-bold text-lg"
-          aria-hidden="true"
-        >
-          ★
-        </motion.div>
+        <FloatingHeroDecorations />
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
           <motion.div
@@ -166,7 +163,7 @@ export const LandingPage: React.FC = () => {
               remember more with smarter revision.
             </p>
 
-            <div className="flex flex-wrap items-center gap-3.5 pt-1">
+            <div className="flex flex-wrap items-center gap-3.5 pt-1 relative">
               <Link
                 to={user ? '/generator' : '/auth?mode=signup'}
                 className="bg-nb-yellow text-nb-black border-2 border-nb-black shadow-brutal px-7 min-h-[50px] rounded-lg font-bold text-sm inline-flex items-center gap-2 hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all"
@@ -180,6 +177,7 @@ export const LandingPage: React.FC = () => {
               >
                 Explore Features
               </a>
+              <DecorativeArrow className="hidden xl:block -mt-4 ml-2" />
             </div>
 
             <div className="flex flex-wrap items-center gap-4 pt-2 text-xs font-bold">
@@ -299,8 +297,10 @@ export const LandingPage: React.FC = () => {
         </div>
       </section>
 
+      <SectionDivider label="5-Step Workflow" />
+
       {/* 2. 01-05 Learning Workflow */}
-      <section id="how-it-works" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+      <section id="how-it-works" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 bg-micro-grid rounded-xl">
         <div className="mb-8 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div>
             <span className="bg-nb-yellow border-2 border-nb-black px-3 py-1 rounded-md text-xs font-bold uppercase">
