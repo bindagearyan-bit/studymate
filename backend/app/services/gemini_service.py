@@ -107,6 +107,45 @@ def _handle_gemini_error(exc: Exception, operation: str, model: str, request_id:
     )
 
 
+def _generate_with_fallback(
+    client: genai.Client,
+    primary_model: str,
+    fallback_model: str,
+    contents: str,
+    config: types.GenerateContentConfig,
+    operation: str,
+    request_id: str,
+):
+    models_to_try = [primary_model]
+    if fallback_model and fallback_model != primary_model:
+        models_to_try.append(fallback_model)
+
+    last_exc: Exception | None = None
+    for idx, model_name in enumerate(models_to_try):
+        try:
+            resp = client.models.generate_content(model=model_name, contents=contents, config=config)
+            logger.info("request_id=%s stage=%s model_used=%s fallback=%s", request_id, operation, model_name, idx > 0)
+            return resp
+        except Exception as exc:
+            last_exc = exc
+            msg = str(exc).lower()
+            should_fallback = idx == 0 and len(models_to_try) > 1 and (
+                "503" in msg or "unavailable" in msg or "404" in msg or "not found" in msg
+            )
+            if should_fallback:
+                logger.warning(
+                    "request_id=%s stage=%s primary_model=%s unavailable, trying fallback=%s",
+                    request_id,
+                    operation,
+                    model_name,
+                    models_to_try[1],
+                )
+                continue
+            raise _handle_gemini_error(exc, operation, model_name, request_id) from exc
+
+    raise _handle_gemini_error(last_exc or RuntimeError("Gemini failed"), operation, models_to_try[-1], request_id)
+
+
 def generate_flashcards_with_gemini(
     text: str,
     topic: str,
@@ -132,14 +171,18 @@ def generate_flashcards_with_gemini(
             f"STUDY MATERIAL:\n{chunk}"
         )
         try:
-            response = client.models.generate_content(
-                model=settings.GEMINI_MODEL,
+            response = _generate_with_fallback(
+                client=client,
+                primary_model=settings.GEMINI_MODEL,
+                fallback_model=settings.GEMINI_FALLBACK_MODEL,
                 contents=prompt,
                 config=types.GenerateContentConfig(
                     response_mime_type="application/json",
                     response_schema=GeneratedFlashcardBatch,
                     temperature=0.4,
                 ),
+                operation="flashcard_generation",
+                request_id=request_id,
             )
             if not response or not response.text:
                 raise _ai_error(
@@ -189,14 +232,18 @@ def generate_quiz_with_gemini(
         + "\n".join(context_lines)
     )
     try:
-        response = client.models.generate_content(
-            model=settings.GEMINI_MODEL,
+        response = _generate_with_fallback(
+            client=client,
+            primary_model=settings.GEMINI_MODEL,
+            fallback_model=settings.GEMINI_FALLBACK_MODEL,
             contents=prompt,
             config=types.GenerateContentConfig(
                 response_mime_type="application/json",
                 response_schema=GeneratedQuizBatch,
                 temperature=0.4,
             ),
+            operation="quiz_generation",
+            request_id=request_id,
         )
         if not response or not response.text:
             raise _ai_error(
@@ -229,14 +276,18 @@ def generate_meme_concept_with_gemini(
         f"and a clear 1-2 sentence explanation connecting the humor to the concept."
     )
     try:
-        response = client.models.generate_content(
-            model=settings.GEMINI_MODEL,
+        response = _generate_with_fallback(
+            client=client,
+            primary_model=settings.GEMINI_MODEL,
+            fallback_model=settings.GEMINI_FALLBACK_MODEL,
             contents=prompt,
             config=types.GenerateContentConfig(
                 response_mime_type="application/json",
                 response_schema=GeneratedMemePayload,
                 temperature=0.7,
             ),
+            operation="mememind_generation",
+            request_id=request_id,
         )
         if not response or not response.text:
             raise _ai_error(
