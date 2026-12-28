@@ -68,7 +68,7 @@ def test_file_extractor_rejects_empty_and_unsupported():
             filename="bio.txt",
             file=io.BytesIO(b"Mitochondria produce ATP through cellular respiration in eukaryotic cells."),
         )
-        text, ext = await extract_text_from_upload(good, 1024 * 1024)
+        text, ext, _pages = await extract_text_from_upload(good, 1024 * 1024)
         assert ext == "txt"
         assert "Mitochondria" in text
 

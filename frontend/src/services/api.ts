@@ -36,10 +36,33 @@ export async function apiRequest<T>(
     ...(options.headers as Record<string, string> | undefined),
   };
 
-  const response = await fetch(`${API_BASE_URL}${path}`, {
-    ...options,
-    headers,
-  });
+  const controller = new AbortController();
+  const timeoutId = window.setTimeout(() => controller.abort(), 65000);
+
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE_URL}${path}`, {
+      ...options,
+      headers,
+      signal: controller.signal,
+    });
+  } catch (err) {
+    window.clearTimeout(timeoutId);
+    if (err instanceof DOMException && err.name === 'AbortError') {
+      throw new ApiError(
+        'AI generation is taking longer than expected. Please try again.',
+        504,
+        'GEMINI_TIMEOUT'
+      );
+    }
+    throw new ApiError(
+      "We couldn't connect to the AI service. Please try again.",
+      0,
+      'NETWORK_ERROR'
+    );
+  } finally {
+    window.clearTimeout(timeoutId);
+  }
 
   if (!response.ok) {
     let errPayload: { error?: { code?: string; message?: string; details?: unknown }; detail?: string } = {};
@@ -166,10 +189,13 @@ export const api = {
     }),
 
   generateFlashcards: (formData: FormData) =>
-    apiRequest<{ set: Collection; flashcards: Flashcard[]; xp_earned: number }>(
-      '/flashcards/generate',
-      { method: 'POST', body: formData }
-    ),
+    apiRequest<{
+      set: Collection;
+      flashcards: Flashcard[];
+      xp_earned: number;
+      page_count?: number;
+      word_count?: number;
+    }>('/flashcards/generate', { method: 'POST', body: formData }),
   getFlashcards: (setId?: string) =>
     apiRequest<Flashcard[]>(
       setId ? `/flashcards?set_id=${encodeURIComponent(setId)}` : '/flashcards'

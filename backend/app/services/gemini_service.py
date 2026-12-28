@@ -1,5 +1,7 @@
 import hashlib
 import json
+import logging
+import re
 from fastapi import HTTPException, status
 from google import genai
 from google.genai import types
@@ -13,6 +15,7 @@ from app.schemas.domain import (
     GeneratedQuizQuestion,
 )
 
+logger = logging.getLogger("studymate.gemini")
 MAX_CHUNK_CHARS = 12000
 
 
@@ -21,16 +24,21 @@ def compute_content_hash(question: str, answer: str) -> str:
     return hashlib.sha256(normalized.encode("utf-8")).hexdigest()
 
 
+def _ai_error(code: str, message: str, http_status: int) -> HTTPException:
+    return HTTPException(status_code=http_status, detail={"code": code, "message": message})
+
+
 def _get_client() -> genai.Client:
     settings = get_settings()
     if not settings.GEMINI_API_KEY:
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="GEMINI_API_KEY is not configured on the backend.",
+        raise _ai_error(
+            "GEMINI_AUTH_ERROR",
+            "Gemini API key is not configured on the backend.",
+            status.HTTP_503_SERVICE_UNAVAILABLE,
         )
     return genai.Client(
         api_key=settings.GEMINI_API_KEY,
-        http_options=types.HttpOptions(timeout=45000),
+        http_options=types.HttpOptions(timeout=60000),
     )
 
 
@@ -39,38 +47,63 @@ def _chunk_text(text: str, chunk_size: int = MAX_CHUNK_CHARS) -> list[str]:
         return [text]
     chunks: list[str] = []
     start = 0
-    while start < len(text) and len(chunks) < 3:
+    while start < len(text) and len(chunks) < 4:
         end = min(len(text), start + chunk_size)
         chunks.append(text[start:end])
         start = end - 400 if end < len(text) else end
     return chunks
 
 
-def _handle_gemini_error(exc: Exception, operation: str) -> HTTPException:
+def _strip_code_fences(raw_text: str) -> str:
+    cleaned = raw_text.strip()
+    if cleaned.startswith("```"):
+        cleaned = re.sub(r"^```(?:json)?\s*", "", cleaned)
+        cleaned = re.sub(r"\s*```$", "", cleaned)
+    return cleaned.strip()
+
+
+def _handle_gemini_error(exc: Exception, operation: str, model: str, request_id: str = "-") -> HTTPException:
     if isinstance(exc, (ValidationError, json.JSONDecodeError)):
-        return HTTPException(
-            status_code=status.HTTP_502_BAD_GATEWAY,
-            detail=f"Gemini returned an invalid structured response during {operation}. Please retry.",
+        logger.warning("request_id=%s stage=%s model=%s error_category=INVALID_AI_RESPONSE", request_id, operation, model)
+        return _ai_error(
+            "INVALID_AI_RESPONSE",
+            "The AI model returned an invalid response format. Please retry.",
+            status.HTTP_502_BAD_GATEWAY,
         )
     msg = str(exc).lower()
-    if "api_key_invalid" in msg or "api key not valid" in msg or "403" in msg or "401" in msg:
-        return HTTPException(
-            status_code=status.HTTP_502_BAD_GATEWAY,
-            detail="Gemini API authentication failed. Please verify GEMINI_API_KEY.",
+    if "api_key_invalid" in msg or "api key not valid" in msg or "401" in msg or "403" in msg or "permission_denied" in msg:
+        logger.error("request_id=%s stage=%s model=%s error_category=GEMINI_AUTH_ERROR", request_id, operation, model)
+        return _ai_error(
+            "GEMINI_AUTH_ERROR",
+            "The Gemini API key is invalid or unauthorized.",
+            status.HTTP_502_BAD_GATEWAY,
         )
-    if "429" in msg or "resource_exhausted" in msg or "quota" in msg or "rate" in msg:
-        return HTTPException(
-            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-            detail="Gemini API rate limit or quota exceeded. Please wait a moment and try again.",
+    if "resource_exhausted" in msg or "quota" in msg:
+        logger.warning("request_id=%s stage=%s model=%s error_category=GEMINI_QUOTA_ERROR", request_id, operation, model)
+        return _ai_error(
+            "GEMINI_QUOTA_ERROR",
+            "AI generation is temporarily unavailable because the API usage limit has been reached.",
+            status.HTTP_429_TOO_MANY_REQUESTS,
+        )
+    if "429" in msg or "rate" in msg:
+        logger.warning("request_id=%s stage=%s model=%s error_category=GEMINI_RATE_LIMIT", request_id, operation, model)
+        return _ai_error(
+            "GEMINI_RATE_LIMIT",
+            "Too many AI requests right now. Please wait a moment and retry.",
+            status.HTTP_429_TOO_MANY_REQUESTS,
         )
     if "timeout" in msg or "timed out" in msg or "deadline" in msg:
-        return HTTPException(
-            status_code=status.HTTP_504_GATEWAY_TIMEOUT,
-            detail="Gemini API request timed out. Try a smaller document or fewer items.",
+        logger.warning("request_id=%s stage=%s model=%s error_category=GEMINI_TIMEOUT", request_id, operation, model)
+        return _ai_error(
+            "GEMINI_TIMEOUT",
+            "AI generation is taking longer than expected. Please try again.",
+            status.HTTP_504_GATEWAY_TIMEOUT,
         )
-    return HTTPException(
-        status_code=status.HTTP_502_BAD_GATEWAY,
-        detail=f"Gemini {operation} failed due to an upstream network or service error.",
+    logger.error("request_id=%s stage=%s model=%s error_category=GEMINI_UNAVAILABLE", request_id, operation, model)
+    return _ai_error(
+        "GEMINI_UNAVAILABLE",
+        "The AI service is temporarily unavailable. Please try again.",
+        status.HTTP_502_BAD_GATEWAY,
     )
 
 
@@ -79,6 +112,7 @@ def generate_flashcards_with_gemini(
     topic: str,
     difficulty: str,
     count: int,
+    request_id: str = "-",
 ) -> list[GeneratedFlashcardItem]:
     client = _get_client()
     settings = get_settings()
@@ -108,12 +142,16 @@ def generate_flashcards_with_gemini(
                 ),
             )
             if not response or not response.text:
-                raise HTTPException(
-                    status_code=status.HTTP_502_BAD_GATEWAY,
-                    detail="Gemini returned an empty response during flashcard generation.",
+                raise _ai_error(
+                    "INVALID_AI_RESPONSE",
+                    "The AI model returned an empty response. Please retry.",
+                    status.HTTP_502_BAD_GATEWAY,
                 )
-            payload = GeneratedFlashcardBatch.model_validate_json(response.text)
+            cleaned = _strip_code_fences(response.text)
+            payload = GeneratedFlashcardBatch.model_validate_json(cleaned)
             for item in payload.flashcards:
+                if not item.question.strip() or not item.answer.strip():
+                    continue
                 h = compute_content_hash(item.question, item.answer)
                 if h not in seen_hashes:
                     seen_hashes.add(h)
@@ -121,7 +159,14 @@ def generate_flashcards_with_gemini(
         except HTTPException:
             raise
         except Exception as exc:
-            raise _handle_gemini_error(exc, "flashcard generation") from exc
+            raise _handle_gemini_error(exc, "flashcard_generation", settings.GEMINI_MODEL, request_id) from exc
+
+    if not collected:
+        raise _ai_error(
+            "INVALID_AI_RESPONSE",
+            "No valid flashcards could be generated from this content. Please try again.",
+            status.HTTP_502_BAD_GATEWAY,
+        )
 
     return collected[:count]
 
@@ -129,6 +174,7 @@ def generate_flashcards_with_gemini(
 def generate_quiz_with_gemini(
     cards: list[dict],
     count: int,
+    request_id: str = "-",
 ) -> list[GeneratedQuizQuestion]:
     client = _get_client()
     settings = get_settings()
@@ -153,22 +199,25 @@ def generate_quiz_with_gemini(
             ),
         )
         if not response or not response.text:
-            raise HTTPException(
-                status_code=status.HTTP_502_BAD_GATEWAY,
-                detail="Gemini returned an empty response during quiz generation.",
+            raise _ai_error(
+                "INVALID_AI_RESPONSE",
+                "The AI model returned an empty quiz response.",
+                status.HTTP_502_BAD_GATEWAY,
             )
-        parsed = GeneratedQuizBatch.model_validate_json(response.text)
+        cleaned = _strip_code_fences(response.text)
+        parsed = GeneratedQuizBatch.model_validate_json(cleaned)
         return parsed.questions[:count]
     except HTTPException:
         raise
     except Exception as exc:
-        raise _handle_gemini_error(exc, "quiz generation") from exc
+        raise _handle_gemini_error(exc, "quiz_generation", settings.GEMINI_MODEL, request_id) from exc
 
 
 def generate_meme_concept_with_gemini(
     question: str,
     answer: str,
     topic: str,
+    request_id: str = "-",
 ) -> GeneratedMemePayload:
     client = _get_client()
     settings = get_settings()
@@ -190,13 +239,15 @@ def generate_meme_concept_with_gemini(
             ),
         )
         if not response or not response.text:
-            raise HTTPException(
-                status_code=status.HTTP_502_BAD_GATEWAY,
-                detail="Gemini returned an empty response during MemeMind generation.",
+            raise _ai_error(
+                "INVALID_AI_RESPONSE",
+                "The AI model returned an empty MemeMind response.",
+                status.HTTP_502_BAD_GATEWAY,
             )
-        raw = json.loads(response.text)
+        cleaned = _strip_code_fences(response.text)
+        raw = json.loads(cleaned)
         return GeneratedMemePayload.model_validate(raw)
     except HTTPException:
         raise
     except Exception as exc:
-        raise _handle_gemini_error(exc, "MemeMind generation") from exc
+        raise _handle_gemini_error(exc, "mememind_generation", settings.GEMINI_MODEL, request_id) from exc
