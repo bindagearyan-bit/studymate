@@ -17,9 +17,10 @@ export default {
         'nb-error-bg': '#FFE4E4',
       },
       fontFamily: {
-        display: ['"Space Grotesk"', 'sans-serif'],
-        body: ['"DM Sans"', 'sans-serif'],
-        sans: ['"DM Sans"', 'sans-serif'],
+        display: ['"Archivo Black"', '"Arial Black"', 'Impact', 'sans-serif'],
+        body: ['Archivo', '"Segoe UI"', 'Arial', 'sans-serif'],
+        sans: ['Archivo', '"Segoe UI"', 'Arial', 'sans-serif'],
+        mono: ['"JetBrains Mono"', 'Consolas', '"Courier New"', 'monospace'],
       },
       boxShadow: {
         'brutal-sm': '3px 3px 0px 0px #171717',
