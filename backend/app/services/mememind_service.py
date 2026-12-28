@@ -15,8 +15,8 @@ def generate_meme_image(
     caption: str,
 ) -> tuple[str, str]:
     """
-    Generate an actual educational meme / conceptual illustration using Imagen 3.
-    Returns (data_url, attribution). Raises HTTPException on failure (never fakes success).
+    Generate an actual educational meme / conceptual illustration using Gemini native image generation.
+    Returns (data_url, attribution). Raises HTTPException on failure.
     """
     settings = get_settings()
     if not settings.GEMINI_API_KEY:
@@ -26,7 +26,7 @@ def generate_meme_image(
         )
 
     prompt = (
-        f"A clean, funny, colorful neo-brutalist cartoon educational illustration for students. "
+        f"Create a clean, funny, colorful neo-brutalist cartoon educational illustration for students. "
         f"Topic: {topic}. Concept: {question} -> {answer}. "
         f"Visual joke/analogy: {caption}. "
         f"Thick black ink outlines, bright flat colors (cream, yellow, sky blue, coral), "
@@ -38,29 +38,32 @@ def generate_meme_image(
         http_options=types.HttpOptions(timeout=60000),
     )
 
-    try:
-        result = client.models.generate_images(
-            model="imagen-3.0-generate-002",
-            prompt=prompt,
-            config=types.GenerateImagesConfig(
-                number_of_images=1,
-                aspect_ratio="16:9",
-                output_mime_type="image/jpeg",
-            ),
-        )
-        if not result or not result.generated_images:
-            raise RuntimeError("No image returned by Imagen 3.")
-        img_bytes = result.generated_images[0].image.image_bytes
-        b64 = base64.b64encode(img_bytes).decode("ascii")
-        return f"data:image/jpeg;base64,{b64}", "StudyMate AI Visuals"
-    except HTTPException:
-        raise
-    except Exception as exc:
-        logger.warning("MemeMind image generation failed: %s", type(exc).__name__)
-        raise HTTPException(
-            status_code=status.HTTP_502_BAD_GATEWAY,
-            detail={
-                "code": "IMAGE_GENERATION_FAILED",
-                "message": "Could not generate a visual right now. Please try regenerating.",
-            },
-        ) from exc
+    for model_name in ("gemini-2.5-flash-image", "gemini-3.1-flash-lite-image"):
+        try:
+            result = client.models.generate_content(
+                model=model_name,
+                contents=prompt,
+                config=types.GenerateContentConfig(response_modalities=["IMAGE"]),
+            )
+            parts = (
+                result.candidates[0].content.parts
+                if result and result.candidates and result.candidates[0].content
+                else []
+            )
+            for part in parts:
+                if getattr(part, "inline_data", None) and part.inline_data.data:
+                    mime = part.inline_data.mime_type or "image/png"
+                    b64 = base64.b64encode(part.inline_data.data).decode("ascii")
+                    logger.info("MemeMind image generated with model=%s", model_name)
+                    return f"data:{mime};base64,{b64}", "StudyMate AI Visuals"
+        except Exception as exc:
+            logger.warning("MemeMind image model=%s failed: %s", model_name, type(exc).__name__)
+            continue
+
+    raise HTTPException(
+        status_code=status.HTTP_502_BAD_GATEWAY,
+        detail={
+            "code": "IMAGE_GENERATION_FAILED",
+            "message": "Could not generate a visual right now. Please try regenerating.",
+        },
+    )
