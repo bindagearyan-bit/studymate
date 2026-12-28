@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { BookOpen, Mail, Lock, User, ArrowRight, AlertCircle, CheckCircle2 } from 'lucide-react';
 import { useAuth } from '../store/AuthContext';
+import { ThemeToggle } from '../components/ThemeToggle';
 
 export const AuthPage: React.FC = () => {
   const [searchParams] = useSearchParams();
@@ -53,7 +54,10 @@ export const AuthPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-cream-white flex flex-col items-center justify-center p-4">
+    <div className="min-h-screen bg-cream-white flex flex-col items-center justify-center p-4 relative">
+      <div className="fixed top-4 right-4">
+        <ThemeToggle />
+      </div>
       <Link to="/" className="flex items-center gap-2.5 mb-6">
         <div className="w-10 h-10 rounded-full bg-pastel-pink flex items-center justify-center text-charcoal">
           <BookOpen className="w-5 h-5" />

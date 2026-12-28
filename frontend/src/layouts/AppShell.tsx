@@ -13,6 +13,7 @@ import {
   Bell,
 } from 'lucide-react';
 import { useAuth } from '../store/AuthContext';
+import { ThemeToggle } from '../components/ThemeToggle';
 
 const navItems = [
   { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -131,6 +132,7 @@ export const AppShell: React.FC<{
             </div>
 
             <div className="flex items-center gap-2.5 shrink-0">
+              <ThemeToggle />
               <div className="hidden sm:inline-flex items-center gap-1.5 bg-lemon-yellow text-on-lemon-yellow px-3.5 py-1.5 rounded-full text-xs font-extrabold tabular-nums">
                 <Sparkles className="w-3.5 h-3.5" />
                 <span>{profile?.xp_total ?? 0} XP</span>

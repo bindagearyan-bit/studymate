@@ -19,6 +19,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { useAuth } from '../store/AuthContext';
+import { ThemeToggle } from '../components/ThemeToggle';
 
 const demoSteps = [
   {
@@ -136,6 +137,7 @@ export const LandingPage: React.FC = () => {
           </nav>
 
           <div className="flex items-center gap-2.5">
+            <ThemeToggle />
             {user ? (
               <Link
                 to="/dashboard"

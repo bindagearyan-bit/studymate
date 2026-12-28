@@ -92,10 +92,17 @@ export const AnalyticsPage: React.FC = () => {
             <div className="h-60">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={data.daily_activity}>
-                  <XAxis dataKey="day" tick={{ fontSize: 12 }} axisLine={false} tickLine={false} />
-                  <YAxis tick={{ fontSize: 12 }} axisLine={false} tickLine={false} />
-                  <Tooltip />
-                  <Bar dataKey="cards" fill="#438F83" radius={[12, 12, 12, 12]} />
+                  <XAxis dataKey="day" tick={{ fontSize: 12, fill: 'var(--color-on-surface-muted)' }} axisLine={false} tickLine={false} />
+                  <YAxis tick={{ fontSize: 12, fill: 'var(--color-on-surface-muted)' }} axisLine={false} tickLine={false} />
+                  <Tooltip
+                    contentStyle={{
+                      backgroundColor: 'var(--color-surface-white)',
+                      borderColor: 'var(--color-outline-soft)',
+                      borderRadius: '16px',
+                      color: 'var(--color-on-surface)',
+                    }}
+                  />
+                  <Bar dataKey="cards" fill="var(--color-teal-deep)" radius={[12, 12, 12, 12]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -107,14 +114,21 @@ export const AnalyticsPage: React.FC = () => {
             <div className="h-60">
               <ResponsiveContainer width="100%" height="100%">
                 <AreaChart data={data.retention_curve}>
-                  <XAxis dataKey="day" tick={{ fontSize: 12 }} axisLine={false} tickLine={false} />
-                  <YAxis domain={[0, 100]} tick={{ fontSize: 12 }} axisLine={false} tickLine={false} />
-                  <Tooltip />
+                  <XAxis dataKey="day" tick={{ fontSize: 12, fill: 'var(--color-on-surface-muted)' }} axisLine={false} tickLine={false} />
+                  <YAxis domain={[0, 100]} tick={{ fontSize: 12, fill: 'var(--color-on-surface-muted)' }} axisLine={false} tickLine={false} />
+                  <Tooltip
+                    contentStyle={{
+                      backgroundColor: 'var(--color-surface-white)',
+                      borderColor: 'var(--color-outline-soft)',
+                      borderRadius: '16px',
+                      color: 'var(--color-on-surface)',
+                    }}
+                  />
                   <Area
                     type="monotone"
                     dataKey="retention"
-                    stroke="#1B6A5E"
-                    fill="#BCE6D5"
+                    stroke="var(--color-teal-deep)"
+                    fill="var(--color-mint-green)"
                     strokeWidth={3}
                   />
                 </AreaChart>
