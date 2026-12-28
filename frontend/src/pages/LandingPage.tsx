@@ -67,6 +67,24 @@ export const LandingPage: React.FC = () => {
   const { user } = useAuth();
   const [flipped, setFlipped] = useState(false);
   const [activeStep, setActiveStep] = useState(0);
+  const [activeNav, setActiveNav] = useState<'home' | 'how-it-works' | 'features'>('home');
+
+  useEffect(() => {
+    const sections: Array<'home' | 'how-it-works' | 'features'> = ['home', 'how-it-works', 'features'];
+    const onScroll = () => {
+      const y = window.scrollY + 140;
+      let current: 'home' | 'how-it-works' | 'features' = 'home';
+      for (const id of sections) {
+        const el = document.getElementById(id);
+        if (el && el.offsetTop <= y) {
+          current = id;
+        }
+      }
+      setActiveNav(current);
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
   useEffect(() => {
     const timer = window.setInterval(() => {
@@ -95,24 +113,26 @@ export const LandingPage: React.FC = () => {
           </Link>
 
           <nav className="hidden md:flex items-center gap-1 bg-surface-white rounded-full p-1 shadow-sm">
-            <a
-              href="#home"
-              className="px-4 py-1.5 rounded-full text-sm font-semibold bg-charcoal text-on-charcoal"
-            >
-              Home
-            </a>
-            <a
-              href="#how-it-works"
-              className="px-4 py-1.5 rounded-full text-sm font-semibold text-on-surface-muted hover:text-charcoal"
-            >
-              How It Works
-            </a>
-            <a
-              href="#features"
-              className="px-4 py-1.5 rounded-full text-sm font-semibold text-on-surface-muted hover:text-charcoal"
-            >
-              Features
-            </a>
+            {(
+              [
+                { id: 'home', label: 'Home' },
+                { id: 'how-it-works', label: 'How It Works' },
+                { id: 'features', label: 'Features' },
+              ] as const
+            ).map((item) => (
+              <a
+                key={item.id}
+                href={`#${item.id}`}
+                onClick={() => setActiveNav(item.id)}
+                className={`px-4 py-1.5 rounded-full text-sm font-semibold transition-colors ${
+                  activeNav === item.id
+                    ? 'bg-charcoal text-on-charcoal'
+                    : 'text-on-surface-muted hover:text-charcoal'
+                }`}
+              >
+                {item.label}
+              </a>
+            ))}
           </nav>
 
           <div className="flex items-center gap-2.5">
