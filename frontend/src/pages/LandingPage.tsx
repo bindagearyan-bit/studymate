@@ -36,7 +36,7 @@ const workflowSteps = [
 
 const demoSteps = [
   { id: 'upload', label: '01 Upload', title: 'Cellular_Respiration.pdf', sub: '12 pages • 2,480 words extracted', bg: 'bg-nb-yellow' },
-  { id: 'ai', label: '02 Generate', title: 'Gemini 3.8 Flash', sub: 'Structuring Q&A, examples & topics', bg: 'bg-nb-coral' },
+  { id: 'ai', label: '02 Generate', title: 'StudyMate AI Engine', sub: 'Structuring concepts, examples & topics', bg: 'bg-nb-coral' },
   { id: 'cards', label: '03 Learn', title: '10 Flashcards Ready', sub: 'Interactive 3D cards + MemeMind hooks', bg: 'bg-nb-blue' },
   { id: 'quiz', label: '04 Test', title: 'Quiz Arena: 92%', sub: '5 MCQs completed • +85 XP', bg: 'bg-nb-lavender' },
   { id: 'improve', label: '05 Improve', title: '7-Day Streak Active', sub: 'SM-2 spaced repetition scheduled', bg: 'bg-nb-mint' },
@@ -344,7 +344,7 @@ export const LandingPage: React.FC = () => {
             </div>
             <h3 className="text-xl font-display font-bold">AI Flashcard Generator</h3>
             <p className="text-sm text-nb-muted">
-              Upload PDF, DOCX, TXT, or paste notes. Gemini extracts key concepts into structured Q&amp;A cards.
+              Upload PDF, DOCX, TXT, or paste notes. StudyMate AI turns them into clear concept cards and practice decks.
             </p>
           </div>
 
@@ -461,7 +461,7 @@ export const LandingPage: React.FC = () => {
       <footer className="border-t-2 border-nb-black bg-nb-white py-8 mt-6">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm font-bold">
           <span>StudyMate AI — Learn Smarter. Remember Longer.</span>
-          <span className="text-nb-muted">React • FastAPI • Gemini AI • Supabase</span>
+          <span className="text-nb-muted">Your personal AI learning companion</span>
         </div>
       </footer>
     </div>

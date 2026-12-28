@@ -86,10 +86,12 @@ export const StudentDashboard: React.FC = () => {
             <div className="space-y-2">
               <span className="inline-flex items-center gap-1.5 bg-nb-white border-2 border-nb-black px-3 py-1 rounded-md text-xs font-bold uppercase">
                 <Sparkles className="w-3.5 h-3.5" />
-                Daily Study Coach
+                {collections.length > 0 ? 'Continue Learning' : 'Start Your First Topic'}
               </span>
               <h2 className="text-2xl font-display font-bold">
-                Ready to turn today&apos;s notes into mastery?
+                {collections.length > 0
+                  ? 'Understand concepts first, then test your recall.'
+                  : 'Ready to turn today\u2019s notes into mastery?'}
               </h2>
               <p className="text-sm font-medium text-nb-black/80">
                 Upload a PDF, DOCX, or paste notes to generate AI flashcards with MemeMind hooks.

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
-import { Smile, Sparkles, AlertCircle, Lightbulb } from 'lucide-react';
+import { Smile, Sparkles, AlertCircle, Download, RotateCw } from 'lucide-react';
 import { AppShell } from '../layouts/AppShell';
 import { BentoCard, EmptyStateBanner } from '../components/ui';
 import { api, type Flashcard, type MemeAttachment } from '../services/api';
@@ -40,15 +40,16 @@ export const MemeMindPage: React.FC = () => {
     };
   }, [initialCardId]);
 
-  const handleGenerateMeme = async () => {
-    if (!selectedCardId) return;
+  const handleGenerateMeme = async (cardIdOverride?: string) => {
+    const targetId = cardIdOverride || selectedCardId;
+    if (!targetId) return;
     setGenerating(true);
     setError(null);
     try {
-      const created = await api.generateMeme(selectedCardId);
+      const created = await api.generateMeme(targetId);
       setMemes((prev) => [created, ...prev.filter((m) => m.id !== created.id)]);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to generate MemeMind visual.');
+      setError(err instanceof Error ? err.message : 'Could not generate visual. Please try again.');
     } finally {
       setGenerating(false);
     }
@@ -57,19 +58,28 @@ export const MemeMindPage: React.FC = () => {
   return (
     <AppShell
       title="MemeMind"
-      subtitle="Humorous, concept-matched educational visuals that make tough ideas stick."
+      subtitle="See and understand tough concepts through AI-generated visual analogies."
     >
       {error && (
-        <div className="mb-5 bg-nb-error-bg text-nb-error border-2 border-nb-black rounded-lg p-4 text-sm font-bold flex items-center gap-2">
-          <AlertCircle className="w-4 h-4 shrink-0" />
-          <span>{error}</span>
+        <div className="mb-5 bg-nb-error-bg text-nb-error border-2 border-nb-black rounded-lg p-4 text-sm font-bold flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 shrink-0" />
+            <span>{error}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => handleGenerateMeme()}
+            className="bg-nb-white text-nb-black border-2 border-nb-black px-3 py-1 rounded-md text-xs font-bold shrink-0"
+          >
+            Retry
+          </button>
         </div>
       )}
 
       <BentoCard className="bg-nb-lavender mb-6 flex flex-col md:flex-row items-stretch md:items-center gap-4 justify-between">
         <div className="flex-1 space-y-1">
           <label htmlFor="meme-card-select" className="text-xs font-bold uppercase block">
-            Choose a flashcard concept to visualize
+            Select a concept to illustrate
           </label>
           <select
             id="meme-card-select"
@@ -79,7 +89,7 @@ export const MemeMindPage: React.FC = () => {
             className="w-full px-4 min-h-[44px] rounded-lg bg-nb-white border-2 border-nb-black text-sm font-medium focus:outline-none"
           >
             {cards.length === 0 ? (
-              <option value="">No flashcards available yet</option>
+              <option value="">No study cards available yet</option>
             ) : (
               cards.map((c) => (
                 <option key={c.id} value={c.id}>
@@ -93,18 +103,18 @@ export const MemeMindPage: React.FC = () => {
         <button
           type="button"
           disabled={!selectedCardId || generating}
-          onClick={handleGenerateMeme}
+          onClick={() => handleGenerateMeme()}
           className="bg-nb-yellow text-nb-black border-2 border-nb-black shadow-brutal-sm px-6 min-h-[46px] rounded-lg text-sm font-bold inline-flex items-center justify-center gap-2 hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all disabled:opacity-50 shrink-0"
         >
           <Sparkles className="w-4 h-4" />
-          <span>{generating ? 'Creating Visual...' : 'Generate MemeMind Hook'}</span>
+          <span>{generating ? 'Generating Visual...' : 'Generate Visual'}</span>
         </button>
       </BentoCard>
 
       {loading ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {[1, 2, 3].map((i) => (
-            <div key={i} className="h-72 bg-nb-white border-2 border-nb-black rounded-xl animate-pulse" />
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {[1, 2].map((i) => (
+            <div key={i} className="h-80 bg-nb-white border-2 border-nb-black rounded-xl animate-pulse" />
           ))}
         </div>
       ) : memes.length === 0 ? (
@@ -112,53 +122,53 @@ export const MemeMindPage: React.FC = () => {
           title="No MemeMind visuals yet"
           description={
             cards.length > 0
-              ? 'Pick a flashcard above and click Generate MemeMind Hook to attach a visual memory aid.'
-              : 'Generate your first flashcards first, then turn tricky concepts into visual hooks.'
+              ? 'Pick a concept above and click Generate Visual to create an educational illustration.'
+              : 'Create your first study deck first, then turn tricky concepts into visuals.'
           }
-          actionLabel={cards.length > 0 ? 'Generate First Visual' : 'Go to Generator'}
-          onAction={cards.length > 0 ? handleGenerateMeme : () => navigate('/generator')}
+          actionLabel={cards.length > 0 ? 'Generate First Visual' : 'Create Study Deck'}
+          onAction={cards.length > 0 ? () => handleGenerateMeme() : () => navigate('/generator')}
           icon={<Smile className="w-6 h-6" />}
         />
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {memes.map((meme) => (
             <BentoCard key={meme.id} className="bg-nb-white flex flex-col justify-between gap-4">
-              <div className="space-y-3">
-                {meme.image_url && !meme.is_fallback ? (
-                  <div className="rounded-lg overflow-hidden border-2 border-nb-black bg-nb-cream aspect-video">
-                    <img
-                      src={meme.image_url}
-                      alt={meme.caption}
-                      className="w-full h-full object-cover"
-                      loading="lazy"
-                    />
-                  </div>
-                ) : (
-                  <div className="rounded-lg border-2 border-nb-black bg-nb-yellow p-5 aspect-video flex flex-col items-center justify-center text-center gap-2">
-                    <div className="w-11 h-11 rounded-lg bg-nb-white border-2 border-nb-black flex items-center justify-center">
-                      <Lightbulb className="w-5 h-5" />
-                    </div>
-                    <p className="text-sm font-display font-bold leading-snug">
-                      &ldquo;{meme.caption}&rdquo;
-                    </p>
-                  </div>
-                )}
+              {meme.image_url && (
+                <div className="rounded-lg overflow-hidden border-2 border-nb-black bg-nb-cream aspect-video">
+                  <img
+                    src={meme.image_url}
+                    alt={meme.caption}
+                    className="w-full h-full object-cover"
+                    loading="lazy"
+                  />
+                </div>
+              )}
 
+              <div className="flex items-start justify-between gap-3">
                 <h3 className="font-display font-bold text-base leading-snug">{meme.caption}</h3>
-                <p className="text-xs text-nb-muted font-medium leading-relaxed">
-                  {meme.concept_explanation}
-                </p>
-              </div>
-
-              <div className="flex flex-wrap gap-1.5 pt-2 border-t-2 border-nb-black">
-                {meme.keywords.map((kw) => (
-                  <span
-                    key={kw}
-                    className="bg-nb-lavender border border-nb-black px-2.5 py-0.5 rounded-md text-[11px] font-bold"
+                <div className="flex items-center gap-2 shrink-0">
+                  {meme.image_url && (
+                    <a
+                      href={meme.image_url}
+                      download={`mememind-${meme.id}.jpg`}
+                      className="p-2 rounded-lg border-2 border-nb-black bg-nb-mint hover:-translate-y-0.5 transition-transform"
+                      title="Download visual"
+                      aria-label="Download visual"
+                    >
+                      <Download className="w-4 h-4" />
+                    </a>
+                  )}
+                  <button
+                    type="button"
+                    disabled={generating}
+                    onClick={() => handleGenerateMeme(meme.flashcard_id)}
+                    className="p-2 rounded-lg border-2 border-nb-black bg-nb-yellow hover:-translate-y-0.5 transition-transform disabled:opacity-50"
+                    title="Regenerate visual"
+                    aria-label="Regenerate visual"
                   >
-                    #{kw}
-                  </span>
-                ))}
+                    <RotateCw className="w-4 h-4" />
+                  </button>
+                </div>
               </div>
             </BentoCard>
           ))}

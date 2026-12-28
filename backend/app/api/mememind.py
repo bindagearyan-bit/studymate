@@ -3,7 +3,7 @@ from app.core.security import AuthenticatedUser, get_current_user
 from app.database.supabase_client import get_user_supabase
 from app.schemas.domain import MemeGenerateRequest
 from app.services.gemini_service import generate_meme_concept_with_gemini
-from app.services.mememind_service import find_licensed_educational_visual
+from app.services.mememind_service import generate_meme_image
 
 router = APIRouter(prefix="/mememind", tags=["MemeMind"])
 
@@ -33,19 +33,24 @@ async def generate_meme(
         .select("*")
         .eq("id", payload.flashcard_id)
         .eq("user_id", user.id)
-        .maybe_single()
+        .limit(1)
         .execute()
     )
     if not card_res.data:
         raise HTTPException(status_code=404, detail="Flashcard not found.")
-    card = card_res.data
+    card = card_res.data[0]
 
     concept = generate_meme_concept_with_gemini(
         question=card["question"],
         answer=card["answer"],
         topic=card.get("topic", "General"),
     )
-    image_url, attribution, is_fallback = await find_licensed_educational_visual(concept.keywords)
+    image_url, attribution = generate_meme_image(
+        question=card["question"],
+        answer=card["answer"],
+        topic=card.get("topic", "General"),
+        caption=concept.caption,
+    )
 
     saved = (
         db.table("memes")
@@ -58,7 +63,7 @@ async def generate_meme(
                 "source_attribution": attribution,
                 "caption": concept.caption,
                 "concept_explanation": concept.concept_explanation,
-                "is_fallback": is_fallback,
+                "is_fallback": False,
             },
             on_conflict="user_id,flashcard_id",
         )

@@ -76,10 +76,7 @@ export const AuthPage: React.FC = () => {
         {!isConfigured && (
           <div className="bg-nb-yellow border-2 border-nb-black rounded-lg p-3.5 text-xs font-bold flex items-start gap-2">
             <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-            <span>
-              Supabase environment variables are not set yet. Add{' '}
-              <code>VITE_SUPABASE_URL</code> and <code>VITE_SUPABASE_ANON_KEY</code>.
-            </span>
+            <span>Authentication service is not configured yet.</span>
           </div>
         )}
 

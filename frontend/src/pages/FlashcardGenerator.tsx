@@ -21,8 +21,8 @@ const MAX_FILE_BYTES = 10 * 1024 * 1024;
 const PROCESSING_STAGES = [
   'Uploading document...',
   'Extracting study material...',
-  'Analysing content...',
-  'Generating flashcards with Gemini...',
+  'Analysing concepts and topics...',
+  'Creating your learning cards...',
   'Saving to your study deck...',
 ];
 
@@ -145,7 +145,7 @@ export const FlashcardGenerator: React.FC = () => {
   return (
     <AppShell
       title="Create Your Study Deck"
-      subtitle="Upload PDF, DOCX, TXT or paste notes — Gemini AI builds your flashcards."
+      subtitle="Turn your study materials into intelligent learning cards."
     >
       <form onSubmit={handleSubmit} className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <BentoCard className="lg:col-span-7 bg-nb-white space-y-5">
