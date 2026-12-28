@@ -105,14 +105,14 @@ export const QuizArena: React.FC = () => {
       subtitle="Test your recall with AI-generated multiple-choice quizzes."
     >
       {error && (
-        <div className="mb-5 bg-error-container text-on-error-container rounded-lg p-4 text-sm flex items-center gap-2">
+        <div className="mb-5 bg-nb-error-bg text-nb-error border-2 border-nb-black rounded-lg p-4 text-sm font-bold flex items-center gap-2">
           <AlertCircle className="w-4 h-4 shrink-0" />
           <span>{error}</span>
         </div>
       )}
 
       {loading ? (
-        <div className="h-64 bg-surface-white rounded-xl animate-pulse" />
+        <div className="h-64 bg-nb-white border-2 border-nb-black rounded-xl animate-pulse" />
       ) : collections.length === 0 ? (
         <EmptyStateBanner
           title="Create a flashcard deck first"
@@ -122,26 +122,25 @@ export const QuizArena: React.FC = () => {
           icon={<Trophy className="w-6 h-6" />}
         />
       ) : result && quiz ? (
-        /* Result Screen */
         <div className="max-w-3xl mx-auto space-y-6">
-          <BentoCard className="bg-lemon-yellow text-on-lemon-yellow text-center space-y-3">
-            <div className="w-14 h-14 rounded-full bg-surface-white mx-auto flex items-center justify-center">
-              <Trophy className="w-7 h-7 text-tangerine" />
+          <BentoCard className="bg-nb-yellow text-center space-y-3">
+            <div className="w-14 h-14 rounded-lg bg-nb-white border-2 border-nb-black shadow-brutal-sm mx-auto flex items-center justify-center">
+              <Trophy className="w-7 h-7" />
             </div>
-            <h2 className="text-3xl font-extrabold tabular-nums">
+            <h2 className="text-3xl font-display font-bold tabular-nums">
               {result.score} / {result.total_questions} ({Math.round(result.accuracy_percent)}%)
             </h2>
             <p className="text-sm font-bold">
               Completed in {formatTime(elapsedSec)} • +{result.xp_earned} XP earned!
             </p>
-            <div className="pt-2 flex justify-center gap-3">
+            <div className="pt-2">
               <button
                 type="button"
                 onClick={() => {
                   setQuiz(null);
                   setResult(null);
                 }}
-                className="bg-charcoal text-on-charcoal px-6 min-h-[44px] rounded-full text-sm font-bold"
+                className="bg-nb-black text-nb-white border-2 border-nb-black shadow-brutal-sm px-6 min-h-[44px] rounded-lg text-sm font-bold"
               >
                 Take Another Quiz
               </button>
@@ -153,26 +152,21 @@ export const QuizArena: React.FC = () => {
               const r = result.results.find((item) => item.question_id === q.id);
               const isCorrect = r?.is_correct ?? false;
               return (
-                <BentoCard
-                  key={q.id}
-                  className={isCorrect ? 'bg-teal-soft' : 'bg-coral-soft'}
-                >
+                <BentoCard key={q.id} className={isCorrect ? 'bg-nb-mint' : 'bg-nb-coral'}>
                   <div className="flex items-start gap-3">
                     {isCorrect ? (
-                      <CheckCircle2 className="w-5 h-5 text-teal-deep shrink-0 mt-0.5" />
+                      <CheckCircle2 className="w-5 h-5 shrink-0 mt-0.5" />
                     ) : (
-                      <XCircle className="w-5 h-5 text-coral-deep shrink-0 mt-0.5" />
+                      <XCircle className="w-5 h-5 shrink-0 mt-0.5" />
                     )}
                     <div className="space-y-1.5">
-                      <p className="font-bold text-sm">
+                      <p className="font-display font-bold text-sm">
                         {idx + 1}. {q.question}
                       </p>
-                      <p className="text-xs font-semibold">
+                      <p className="text-xs font-bold">
                         Correct answer: {q.options[r?.correct_index ?? 0]}
                       </p>
-                      {r?.explanation && (
-                        <p className="text-xs text-on-surface-muted">{r.explanation}</p>
-                      )}
+                      {r?.explanation && <p className="text-xs font-medium">{r.explanation}</p>}
                     </div>
                   </div>
                 </BentoCard>
@@ -181,20 +175,19 @@ export const QuizArena: React.FC = () => {
           </div>
         </div>
       ) : quiz && activeQuestion ? (
-        /* Active Quiz Screen */
         <div className="max-w-3xl mx-auto space-y-6">
           <div className="flex items-center justify-between gap-4">
-            <span className="bg-surface-white px-4 py-1.5 rounded-full text-xs font-bold shadow-sm tabular-nums">
+            <span className="bg-nb-white border-2 border-nb-black shadow-brutal-sm px-4 py-1.5 rounded-lg text-xs font-bold tabular-nums">
               Question {currentIdx + 1} of {quiz.questions.length}
             </span>
-            <span className="bg-lemon-yellow px-4 py-1.5 rounded-full text-xs font-extrabold inline-flex items-center gap-1.5 tabular-nums">
+            <span className="bg-nb-yellow border-2 border-nb-black shadow-brutal-sm px-4 py-1.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 tabular-nums">
               <Clock className="w-3.5 h-3.5" />
               {formatTime(elapsedSec)}
             </span>
           </div>
 
-          <BentoCard className="bg-surface-white space-y-5">
-            <h2 className="text-xl font-bold leading-snug">{activeQuestion.question}</h2>
+          <BentoCard className="bg-nb-white space-y-5">
+            <h2 className="text-xl font-display font-bold leading-snug">{activeQuestion.question}</h2>
 
             <div className="space-y-3">
               {activeQuestion.options.map((opt, optIdx) => {
@@ -206,10 +199,10 @@ export const QuizArena: React.FC = () => {
                     onClick={() =>
                       setAnswers((prev) => ({ ...prev, [activeQuestion.id]: optIdx }))
                     }
-                    className={`w-full text-left px-5 py-3.5 min-h-[48px] rounded-lg text-sm font-semibold transition-all border ${
+                    className={`w-full text-left px-5 py-3.5 min-h-[48px] rounded-lg text-sm font-bold border-2 border-nb-black transition-all ${
                       selected
-                        ? 'bg-charcoal text-on-charcoal border-charcoal'
-                        : 'bg-cream-white text-on-surface border-outline-soft hover:bg-pastel-pink-soft'
+                        ? 'bg-nb-yellow shadow-brutal-sm'
+                        : 'bg-nb-cream hover:bg-nb-white'
                     }`}
                   >
                     {opt}
@@ -223,7 +216,7 @@ export const QuizArena: React.FC = () => {
                 type="button"
                 disabled={currentIdx === 0}
                 onClick={() => setCurrentIdx((i) => Math.max(0, i - 1))}
-                className="bg-cream-white px-5 min-h-[44px] rounded-full text-sm font-bold disabled:opacity-40"
+                className="bg-nb-cream border-2 border-nb-black shadow-brutal-sm px-5 min-h-[44px] rounded-lg text-sm font-bold disabled:opacity-40"
               >
                 Previous
               </button>
@@ -232,7 +225,7 @@ export const QuizArena: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setCurrentIdx((i) => i + 1)}
-                  className="bg-charcoal text-on-charcoal px-6 min-h-[44px] rounded-full text-sm font-bold inline-flex items-center gap-1.5"
+                  className="bg-nb-yellow border-2 border-nb-black shadow-brutal-sm px-6 min-h-[44px] rounded-lg text-sm font-bold inline-flex items-center gap-1.5"
                 >
                   <span>Next</span>
                   <ArrowRight className="w-4 h-4" />
@@ -242,7 +235,7 @@ export const QuizArena: React.FC = () => {
                   type="button"
                   disabled={!allAnswered || submitting}
                   onClick={handleSubmitQuiz}
-                  className="bg-tangerine text-on-tangerine px-6 min-h-[44px] rounded-full text-sm font-extrabold disabled:opacity-50"
+                  className="bg-nb-coral border-2 border-nb-black shadow-brutal-sm px-6 min-h-[44px] rounded-lg text-sm font-bold disabled:opacity-50"
                 >
                   {submitting ? 'Submitting...' : 'Submit Quiz'}
                 </button>
@@ -251,29 +244,28 @@ export const QuizArena: React.FC = () => {
           </BentoCard>
         </div>
       ) : (
-        /* Quiz Setup Screen */
-        <BentoCard className="max-w-xl mx-auto bg-surface-white space-y-5">
+        <BentoCard className="max-w-xl mx-auto bg-nb-white space-y-5">
           <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-full bg-lemon-yellow flex items-center justify-center">
-              <Trophy className="w-6 h-6 text-charcoal" />
+            <div className="w-12 h-12 rounded-lg bg-nb-yellow border-2 border-nb-black shadow-brutal-sm flex items-center justify-center">
+              <Trophy className="w-6 h-6" />
             </div>
             <div>
-              <h2 className="text-xl font-bold">Start a New Quiz</h2>
-              <p className="text-xs text-on-surface-muted">
+              <h2 className="text-xl font-display font-bold">Start a New Quiz</h2>
+              <p className="text-xs font-medium text-nb-muted">
                 Pick a collection and question count to test your memory.
               </p>
             </div>
           </div>
 
           <div>
-            <label htmlFor="quiz-collection" className="block text-xs font-bold mb-1.5">
+            <label htmlFor="quiz-collection" className="block text-xs font-bold uppercase mb-1.5">
               Flashcard Collection
             </label>
             <select
               id="quiz-collection"
               value={selectedSetId}
               onChange={(e) => setSelectedSetId(e.target.value)}
-              className="w-full px-4 min-h-[44px] rounded-full bg-cream-white border border-outline-soft text-sm"
+              className="w-full px-4 min-h-[44px] rounded-lg bg-nb-cream border-2 border-nb-black text-sm font-medium"
             >
               {collections.map((c) => (
                 <option key={c.id} value={c.id}>
@@ -284,17 +276,15 @@ export const QuizArena: React.FC = () => {
           </div>
 
           <div>
-            <span className="block text-xs font-bold mb-2">Number of Questions</span>
+            <span className="block text-xs font-bold uppercase mb-2">Number of Questions</span>
             <div className="flex gap-2">
               {[5, 10].map((num) => (
                 <button
                   key={num}
                   type="button"
                   onClick={() => setQuestionCount(num)}
-                  className={`flex-1 min-h-[42px] rounded-full text-sm font-bold tabular-nums ${
-                    questionCount === num
-                      ? 'bg-charcoal text-on-charcoal'
-                      : 'bg-cream-white text-on-surface'
+                  className={`flex-1 min-h-[42px] rounded-lg text-sm font-bold tabular-nums border-2 border-nb-black ${
+                    questionCount === num ? 'bg-nb-yellow shadow-brutal-sm' : 'bg-nb-cream'
                   }`}
                 >
                   {num} Questions
@@ -307,7 +297,7 @@ export const QuizArena: React.FC = () => {
             type="button"
             disabled={generating}
             onClick={handleStartQuiz}
-            className="w-full bg-charcoal text-on-charcoal min-h-[48px] rounded-full font-bold text-sm inline-flex items-center justify-center gap-2 disabled:opacity-60"
+            className="w-full bg-nb-yellow border-2 border-nb-black shadow-brutal-sm min-h-[48px] rounded-lg font-display font-bold text-sm inline-flex items-center justify-center gap-2 disabled:opacity-60"
           >
             <Sparkles className="w-4 h-4" />
             <span>{generating ? 'Generating Quiz...' : 'Start Quiz'}</span>

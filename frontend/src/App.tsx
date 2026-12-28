@@ -1,7 +1,6 @@
 import React, { Suspense, lazy } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './store/AuthContext';
-import { ThemeProvider } from './store/ThemeContext';
 import { LandingPage } from './pages/LandingPage';
 import { AuthPage } from './pages/AuthPage';
 
@@ -25,9 +24,9 @@ const AnalyticsPage = lazy(() =>
 );
 
 const PageLoader = () => (
-  <div className="min-h-screen bg-cream-white flex items-center justify-center">
-    <div className="bg-surface-white px-6 py-4 rounded-full shadow-sm text-sm font-bold">
-      Loading StudyMate AI...
+  <div className="min-h-screen bg-nb-cream bg-dots flex items-center justify-center p-4">
+    <div className="bg-nb-yellow border-2 border-nb-black shadow-brutal px-6 py-3 rounded-xl font-display font-bold text-sm">
+      LOADING STUDYMATE AI...
     </div>
   </div>
 );
@@ -41,8 +40,7 @@ const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) =
 
 export function App() {
   return (
-    <ThemeProvider>
-      <AuthProvider>
+    <AuthProvider>
       <BrowserRouter>
         <Suspense fallback={<PageLoader />}>
           <Routes>
@@ -101,7 +99,6 @@ export function App() {
         </Suspense>
       </BrowserRouter>
     </AuthProvider>
-    </ThemeProvider>
   );
 }
 

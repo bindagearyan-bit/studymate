@@ -60,16 +60,15 @@ export const MemeMindPage: React.FC = () => {
       subtitle="Humorous, concept-matched educational visuals that make tough ideas stick."
     >
       {error && (
-        <div className="mb-5 bg-error-container text-on-error-container rounded-lg p-4 text-sm flex items-center gap-2">
+        <div className="mb-5 bg-nb-error-bg text-nb-error border-2 border-nb-black rounded-lg p-4 text-sm font-bold flex items-center gap-2">
           <AlertCircle className="w-4 h-4 shrink-0" />
           <span>{error}</span>
         </div>
       )}
 
-      {/* Generator Bar */}
-      <BentoCard className="bg-lavender-soft mb-6 flex flex-col md:flex-row items-stretch md:items-center gap-4 justify-between">
+      <BentoCard className="bg-nb-lavender mb-6 flex flex-col md:flex-row items-stretch md:items-center gap-4 justify-between">
         <div className="flex-1 space-y-1">
-          <label htmlFor="meme-card-select" className="text-xs font-bold text-deep-plum block">
+          <label htmlFor="meme-card-select" className="text-xs font-bold uppercase block">
             Choose a flashcard concept to visualize
           </label>
           <select
@@ -77,7 +76,7 @@ export const MemeMindPage: React.FC = () => {
             value={selectedCardId}
             onChange={(e) => setSelectedCardId(e.target.value)}
             disabled={cards.length === 0}
-            className="w-full px-4 min-h-[44px] rounded-full bg-surface-white border border-outline-soft text-sm focus:outline-none focus:ring-2 focus:ring-lavender"
+            className="w-full px-4 min-h-[44px] rounded-lg bg-nb-white border-2 border-nb-black text-sm font-medium focus:outline-none"
           >
             {cards.length === 0 ? (
               <option value="">No flashcards available yet</option>
@@ -95,7 +94,7 @@ export const MemeMindPage: React.FC = () => {
           type="button"
           disabled={!selectedCardId || generating}
           onClick={handleGenerateMeme}
-          className="bg-charcoal text-on-charcoal px-6 min-h-[46px] rounded-full text-sm font-bold inline-flex items-center justify-center gap-2 hover:scale-[1.02] transition-transform disabled:opacity-50 shrink-0"
+          className="bg-nb-yellow text-nb-black border-2 border-nb-black shadow-brutal-sm px-6 min-h-[46px] rounded-lg text-sm font-bold inline-flex items-center justify-center gap-2 hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all disabled:opacity-50 shrink-0"
         >
           <Sparkles className="w-4 h-4" />
           <span>{generating ? 'Creating Visual...' : 'Generate MemeMind Hook'}</span>
@@ -105,7 +104,7 @@ export const MemeMindPage: React.FC = () => {
       {loading ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {[1, 2, 3].map((i) => (
-            <div key={i} className="h-72 bg-surface-white rounded-xl animate-pulse" />
+            <div key={i} className="h-72 bg-nb-white border-2 border-nb-black rounded-xl animate-pulse" />
           ))}
         </div>
       ) : memes.length === 0 ? (
@@ -123,10 +122,10 @@ export const MemeMindPage: React.FC = () => {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {memes.map((meme) => (
-            <BentoCard key={meme.id} className="bg-surface-white flex flex-col justify-between gap-4">
+            <BentoCard key={meme.id} className="bg-nb-white flex flex-col justify-between gap-4">
               <div className="space-y-3">
                 {meme.image_url && !meme.is_fallback ? (
-                  <div className="rounded-lg overflow-hidden bg-pastel-pink-soft aspect-video">
+                  <div className="rounded-lg overflow-hidden border-2 border-nb-black bg-nb-cream aspect-video">
                     <img
                       src={meme.image_url}
                       alt={meme.caption}
@@ -135,28 +134,27 @@ export const MemeMindPage: React.FC = () => {
                     />
                   </div>
                 ) : (
-                  /* Original StudyMate Pastel-and-Clay Fallback Illustration */
-                  <div className="rounded-lg bg-gradient-to-br from-pastel-pink via-warm-peach-soft to-lavender-soft p-5 aspect-video flex flex-col items-center justify-center text-center gap-2">
-                    <div className="w-12 h-12 rounded-full bg-surface-white flex items-center justify-center shadow-sm">
-                      <Lightbulb className="w-6 h-6 text-tangerine" />
+                  <div className="rounded-lg border-2 border-nb-black bg-nb-yellow p-5 aspect-video flex flex-col items-center justify-center text-center gap-2">
+                    <div className="w-11 h-11 rounded-lg bg-nb-white border-2 border-nb-black flex items-center justify-center">
+                      <Lightbulb className="w-5 h-5" />
                     </div>
-                    <p className="text-sm font-extrabold text-charcoal leading-snug">
+                    <p className="text-sm font-display font-bold leading-snug">
                       &ldquo;{meme.caption}&rdquo;
                     </p>
                   </div>
                 )}
 
-                <h3 className="font-bold text-base leading-snug">{meme.caption}</h3>
-                <p className="text-xs text-on-surface-muted leading-relaxed">
+                <h3 className="font-display font-bold text-base leading-snug">{meme.caption}</h3>
+                <p className="text-xs text-nb-muted font-medium leading-relaxed">
                   {meme.concept_explanation}
                 </p>
               </div>
 
-              <div className="flex flex-wrap gap-1.5 pt-2 border-t border-outline-soft">
+              <div className="flex flex-wrap gap-1.5 pt-2 border-t-2 border-nb-black">
                 {meme.keywords.map((kw) => (
                   <span
                     key={kw}
-                    className="bg-lavender-soft text-deep-plum px-2.5 py-0.5 rounded-full text-[11px] font-bold"
+                    className="bg-nb-lavender border border-nb-black px-2.5 py-0.5 rounded-md text-[11px] font-bold"
                   >
                     #{kw}
                   </span>
