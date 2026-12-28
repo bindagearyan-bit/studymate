@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { NavLink, Link, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard,
@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../store/AuthContext';
 import { WorkspaceDecorations } from '../components/Decorations';
+import { AvatarModal, getDefaultAvatarUrl } from '../components/AvatarModal';
 
 const navItems = [
   { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -31,18 +32,14 @@ export const AppShell: React.FC<{
 }> = ({ title, subtitle, children }) => {
   const { profile, signOut } = useAuth();
   const navigate = useNavigate();
+  const [avatarOpen, setAvatarOpen] = useState(false);
 
   const handleSignOut = async () => {
     await signOut();
     navigate('/');
   };
 
-  const initials = (profile?.full_name || 'SM')
-    .split(' ')
-    .map((p) => p[0])
-    .join('')
-    .slice(0, 2)
-    .toUpperCase();
+  const avatarSrc = profile?.avatar_url || getDefaultAvatarUrl(profile?.id);
 
   return (
     <div className="min-h-screen bg-nb-cream bg-dots text-nb-black relative">
@@ -142,18 +139,23 @@ export const AppShell: React.FC<{
               >
                 <Bell className="w-4 h-4" />
               </Link>
-              <div
-                className="w-11 h-11 rounded-lg bg-nb-lavender border-2 border-nb-black shadow-brutal-sm font-display font-bold text-sm flex items-center justify-center"
-                title={profile?.full_name || 'Student'}
+              <button
+                type="button"
+                onClick={() => setAvatarOpen(true)}
+                className="w-11 h-11 rounded-lg bg-nb-lavender border-2 border-nb-black shadow-brutal-sm overflow-hidden hover:-translate-y-0.5 transition-transform"
+                title="Customize Avatar"
+                aria-label="Customize Avatar"
               >
-                {initials}
-              </div>
+                <img src={avatarSrc} alt={profile?.full_name || 'Student'} className="w-full h-full object-cover" />
+              </button>
             </div>
           </header>
 
           <main>{children}</main>
         </div>
       </div>
+
+      <AvatarModal open={avatarOpen} onClose={() => setAvatarOpen(false)} />
 
       {/* Mobile Bottom Dock */}
       <nav
