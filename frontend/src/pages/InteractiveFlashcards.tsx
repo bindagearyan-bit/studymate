@@ -15,6 +15,7 @@ import {
 import { AppShell } from '../layouts/AppShell';
 import { BentoCard, EmptyStateBanner } from '../components/ui';
 import { api, type Flashcard } from '../services/api';
+import { useAuth } from '../store/AuthContext';
 
 const ratings: Array<{
   key: 'again' | 'hard' | 'good' | 'easy';
@@ -31,6 +32,7 @@ const ratings: Array<{
 export const InteractiveFlashcards: React.FC = () => {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
+  const { refreshProfile } = useAuth();
   const setId = searchParams.get('set') || undefined;
   const initialMode = searchParams.get('mode');
 
@@ -95,6 +97,7 @@ export const InteractiveFlashcards: React.FC = () => {
     setFeedback(null);
     try {
       const res = await api.submitReview(current.id, rating);
+      refreshProfile();
       setFeedback(`Scheduled in ${res.interval_days} day(s) • +${res.xp_earned} XP`);
       setTimeout(() => {
         if (index < cards.length - 1) {

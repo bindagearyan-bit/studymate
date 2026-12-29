@@ -12,6 +12,7 @@ import {
 import { AppShell } from '../layouts/AppShell';
 import { BentoCard, EmptyStateBanner } from '../components/ui';
 import { NbButton, NbDrawer, NbSkeleton } from '../components/ui/nb-components';
+import { useAuth } from '../store/AuthContext';
 import {
   api,
   type Collection,
@@ -21,6 +22,7 @@ import {
 
 export const QuizArena: React.FC = () => {
   const navigate = useNavigate();
+  const { refreshProfile } = useAuth();
   const [collections, setCollections] = useState<Collection[]>([]);
   const [selectedSetId, setSelectedSetId] = useState('');
   const [questionCount, setQuestionCount] = useState(5);
@@ -98,6 +100,7 @@ export const QuizArena: React.FC = () => {
       }));
       const res = await api.submitQuiz(quiz.id, payload);
       setResult(res);
+      refreshProfile();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to submit quiz.');
     } finally {

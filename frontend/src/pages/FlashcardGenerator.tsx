@@ -14,6 +14,7 @@ import {
 import { AppShell } from '../layouts/AppShell';
 import { BentoCard } from '../components/ui';
 import { api, ApiError } from '../services/api';
+import { useAuth } from '../store/AuthContext';
 
 const ALLOWED_EXTENSIONS = ['.pdf', '.docx', '.txt'];
 const MAX_FILE_BYTES = 10 * 1024 * 1024;
@@ -28,6 +29,7 @@ const PROCESSING_STAGES = [
 
 export const FlashcardGenerator: React.FC = () => {
   const navigate = useNavigate();
+  const { refreshProfile } = useAuth();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [title, setTitle] = useState('');
@@ -110,6 +112,7 @@ export const FlashcardGenerator: React.FC = () => {
     try {
       const res = await api.generateFlashcards(formData);
       window.clearInterval(timer);
+      refreshProfile();
       setResult({
         setId: res.set.id,
         title: res.set.title,
