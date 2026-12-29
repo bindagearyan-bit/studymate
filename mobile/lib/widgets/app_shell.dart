@@ -98,12 +98,12 @@ class MobileAppShell extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
                   decoration: BoxDecoration(
                     color: StudyMateColors.charcoal,
-                    borderRadius: BorderRadius.circular(9999),
-                    boxShadow: [
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: StudyMateColors.charcoal, width: 2),
+                    boxShadow: const [
                       BoxShadow(
-                        color: StudyMateColors.charcoal.withValues(alpha: 0.22),
-                        blurRadius: 24,
-                        offset: const Offset(0, 10),
+                        color: StudyMateColors.charcoal,
+                        offset: Offset(4, 4),
                       ),
                     ],
                   ),

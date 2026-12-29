@@ -108,6 +108,32 @@ class LandingScreen extends ConsumerWidget {
               ),
               const SizedBox(height: 16),
 
+              // Neo-Brutalist Marquee Strip
+              Container(
+                padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
+                decoration: BoxDecoration(
+                  color: StudyMateColors.lemonYellow,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: StudyMateColors.charcoal, width: 2),
+                  boxShadow: const [BoxShadow(color: StudyMateColors.charcoal, offset: Offset(3, 3))],
+                ),
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: const [
+                      Text('★ UPLOAD PDF, DOCX & TXT', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
+                      SizedBox(width: 16),
+                      Text('★ LEARN & PRACTISE MODES', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
+                      SizedBox(width: 16),
+                      Text('★ MEMEMIND VISUALS', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
+                      SizedBox(width: 16),
+                      Text('★ QUIZ ARENA & XP', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+
               // Feature Tiles
               _FeatureTile(
                 color: StudyMateColors.warmPeachSoft,
