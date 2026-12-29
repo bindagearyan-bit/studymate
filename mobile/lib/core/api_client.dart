@@ -20,8 +20,8 @@ class ApiClient {
       : _dio = Dio(
           BaseOptions(
             baseUrl: ApiConfig.baseUrl,
-            connectTimeout: const Duration(seconds: 15),
-            receiveTimeout: const Duration(seconds: 45),
+            connectTimeout: const Duration(seconds: 20),
+            receiveTimeout: const Duration(seconds: 120),
           ),
         ) {
     _dio.interceptors.add(
