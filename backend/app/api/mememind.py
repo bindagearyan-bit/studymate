@@ -3,7 +3,7 @@ from app.core.security import AuthenticatedUser, get_current_user
 from app.database.supabase_client import get_user_supabase
 from app.schemas.domain import MemeGenerateRequest
 from app.services.gemini_service import generate_meme_concept_with_gemini
-from app.services.mememind_service import generate_meme_image
+from app.services.mememind_service import fetch_d3vd_memes, generate_meme_image
 
 router = APIRouter(prefix="/mememind", tags=["MemeMind"])
 
@@ -20,6 +20,11 @@ def list_memes(user: AuthenticatedUser = Depends(get_current_user)):
         .execute()
     )
     return res.data or []
+
+
+@router.get("/feed")
+def get_real_meme_feed(_user: AuthenticatedUser = Depends(get_current_user)):
+    return fetch_d3vd_memes()
 
 
 @router.post("/generate")

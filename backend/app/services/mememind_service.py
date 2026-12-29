@@ -1,13 +1,43 @@
-import base64
 import logging
-from urllib.parse import quote
-from fastapi import HTTPException, status
-from google import genai
-from google.genai import types
+import random
 import httpx
-from app.core.config import get_settings
+from fastapi import HTTPException, status
 
 logger = logging.getLogger("studymate.mememind")
+
+_TEMPLATE_CACHE: list[str] = []
+
+
+def encode_memegen_text(text: str) -> str:
+    """Apply Memegen.link escaping rules."""
+    t = (text or "").strip()
+    if not t:
+        return "_"
+    t = t.replace("_", "__")
+    t = t.replace("-", "--")
+    t = t.replace("?", "~q")
+    t = t.replace("%", "~p")
+    t = t.replace("#", "~h")
+    t = t.replace("/", "~s")
+    t = t.replace(" ", "_")
+    return t
+
+
+def _get_memegen_templates() -> list[str]:
+    global _TEMPLATE_CACHE
+    if _TEMPLATE_CACHE:
+        return _TEMPLATE_CACHE
+    try:
+        resp = httpx.get("https://api.memegen.link/templates/", timeout=10.0)
+        if resp.status_code == 200:
+            data = resp.json()
+            ids = [t["id"] for t in data if isinstance(t, dict) and t.get("id")]
+            if ids:
+                _TEMPLATE_CACHE = ids[:60]
+                return _TEMPLATE_CACHE
+    except Exception as exc:
+        logger.warning("Failed to fetch Memegen templates: %s", type(exc).__name__)
+    return ["drake", "distracted", "buzz", "fry", "doge", "one-does-not-simply"]
 
 
 def generate_meme_image(
@@ -17,60 +47,52 @@ def generate_meme_image(
     caption: str,
 ) -> tuple[str, str]:
     """
-    Generate an actual educational meme / conceptual illustration.
-    Uses Gemini native image generation first, then falls back to free Pollinations.ai AI image generation.
+    Generate a topic-related educational meme using Memegen.link templates.
+    Returns (image_url, attribution).
     """
-    settings = get_settings()
-    prompt = (
-        f"Funny colorful neo-brutalist cartoon educational illustration for students. "
-        f"Topic: {topic}. Concept: {question} -> {answer}. "
-        f"Visual joke: {caption}. Thick black ink outlines, bright flat colors."
-    )
+    templates = _get_memegen_templates()
+    template_id = random.choice(templates)
 
-    if settings.GEMINI_API_KEY:
-        client = genai.Client(
-            api_key=settings.GEMINI_API_KEY,
-            http_options=types.HttpOptions(timeout=45000),
-        )
-        for model_name in ("gemini-2.5-flash-image", "gemini-3.1-flash-lite-image"):
-            try:
-                result = client.models.generate_content(
-                    model=model_name,
-                    contents=prompt,
-                    config=types.GenerateContentConfig(response_modalities=["IMAGE"]),
-                )
-                parts = (
-                    result.candidates[0].content.parts
-                    if result and result.candidates and result.candidates[0].content
-                    else []
-                )
-                for part in parts:
-                    if getattr(part, "inline_data", None) and part.inline_data.data:
-                        mime = part.inline_data.mime_type or "image/png"
-                        b64 = base64.b64encode(part.inline_data.data).decode("ascii")
-                        logger.info("MemeMind image generated with model=%s", model_name)
-                        return f"data:{mime};base64,{b64}", "StudyMate AI Visuals"
-            except Exception as exc:
-                logger.warning("MemeMind image model=%s failed: %s", model_name, type(exc).__name__)
-                continue
+    words = (caption or f"{topic} {answer}").strip().split()
+    mid = max(1, len(words) // 2)
+    top_text = " ".join(words[:mid])
+    bottom_text = " ".join(words[mid:]) if len(words) > 1 else topic
 
-    # Free AI image generation fallback (no API key or billing required)
+    encoded_top = encode_memegen_text(top_text)
+    encoded_bottom = encode_memegen_text(bottom_text)
+
+    url = f"https://api.memegen.link/images/{template_id}/{encoded_top}/{encoded_bottom}.png?width=800"
+    logger.info("MemeMind Memegen.link URL created with template=%s", template_id)
+    return url, "Memegen.link (Topic Meme)"
+
+
+def fetch_d3vd_memes() -> list[dict]:
+    """
+    Fetch real SFW memes from D3vd Meme API using full-resolution meme.url (never meme.preview).
+    """
+    allowed_ext = (".jpg", ".jpeg", ".png", ".gif")
     try:
-        encoded = quote(prompt[:400])
-        url = f"https://image.pollinations.ai/prompt/{encoded}?width=1024&height=576&nologo=true"
-        resp = httpx.get(url, timeout=45.0, follow_redirects=True)
-        if resp.status_code == 200 and resp.content and resp.headers.get("content-type", "").startswith("image/"):
-            mime = resp.headers.get("content-type", "image/jpeg").split(";")[0]
-            b64 = base64.b64encode(resp.content).decode("ascii")
-            logger.info("MemeMind image generated via Pollinations.ai")
-            return f"data:{mime};base64,{b64}", "StudyMate AI Visuals"
+        resp = httpx.get("https://meme-api.com/gimme/20", timeout=10.0)
+        if resp.status_code != 200:
+            return []
+        memes = resp.json().get("memes", [])
+        clean: list[dict] = []
+        for m in memes:
+            if not isinstance(m, dict) or m.get("nsfw"):
+                continue
+            url = (m.get("url") or "").strip()
+            if not url.lower().endswith(allowed_ext):
+                continue
+            clean.append(
+                {
+                    "title": m.get("title") or "Meme",
+                    "url": url,
+                    "subreddit": m.get("subreddit") or "memes",
+                }
+            )
+            if len(clean) >= 6:
+                break
+        return clean
     except Exception as exc:
-        logger.warning("Pollinations.ai image generation failed: %s", type(exc).__name__)
-
-    raise HTTPException(
-        status_code=status.HTTP_502_BAD_GATEWAY,
-        detail={
-            "code": "IMAGE_GENERATION_FAILED",
-            "message": "Could not generate a visual right now. Please try regenerating.",
-        },
-    )
+        logger.warning("D3vd Meme API fetch failed: %s", type(exc).__name__)
+        return []

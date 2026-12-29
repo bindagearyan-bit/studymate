@@ -11,6 +11,7 @@ export const MemeMindPage: React.FC = () => {
   const initialCardId = searchParams.get('card') || '';
 
   const [memes, setMemes] = useState<MemeAttachment[]>([]);
+  const [realMemes, setRealMemes] = useState<Array<{ title: string; url: string; subreddit: string }>>([]);
   const [cards, setCards] = useState<Flashcard[]>([]);
   const [selectedCardId, setSelectedCardId] = useState(initialCardId);
   const [loading, setLoading] = useState(true);
@@ -19,11 +20,16 @@ export const MemeMindPage: React.FC = () => {
 
   useEffect(() => {
     let mounted = true;
-    Promise.all([api.getMemes(), api.getFlashcards()])
-      .then(([m, c]) => {
+    Promise.all([
+      api.getMemes(),
+      api.getFlashcards(),
+      api.getRealMemeFeed().catch(() => []),
+    ])
+      .then(([m, c, feed]) => {
         if (!mounted) return;
         setMemes(m);
         setCards(c);
+        setRealMemes(feed);
         if (!initialCardId && c.length > 0) {
           setSelectedCardId(c[0].id);
         }
@@ -49,16 +55,33 @@ export const MemeMindPage: React.FC = () => {
       const created = await api.generateMeme(targetId);
       setMemes((prev) => [created, ...prev.filter((m) => m.id !== created.id)]);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not generate visual. Please try again.');
+      setError(err instanceof Error ? err.message : 'Could not generate meme. Please try again.');
     } finally {
       setGenerating(false);
+    }
+  };
+
+  const handleBlobDownload = async (imageUrl: string, id: string) => {
+    try {
+      const resp = await fetch(imageUrl);
+      const blob = await resp.blob();
+      const objUrl = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = objUrl;
+      a.download = `mememind-${id}.png`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(objUrl);
+    } catch {
+      window.open(imageUrl, '_blank', 'noopener,noreferrer');
     }
   };
 
   return (
     <AppShell
       title="MemeMind"
-      subtitle="See and understand tough concepts through AI-generated visual analogies."
+      subtitle="See and understand tough concepts through educational memes."
     >
       {error && (
         <div className="mb-5 bg-nb-error-bg text-nb-error border-2 border-nb-black rounded-lg p-4 text-sm font-bold flex items-center justify-between gap-3">
@@ -79,7 +102,7 @@ export const MemeMindPage: React.FC = () => {
       <BentoCard className="bg-nb-lavender mb-6 flex flex-col md:flex-row items-stretch md:items-center gap-4 justify-between">
         <div className="flex-1 space-y-1">
           <label htmlFor="meme-card-select" className="text-xs font-bold uppercase block">
-            Select a concept to illustrate
+            Select a concept to meme
           </label>
           <select
             id="meme-card-select"
@@ -107,7 +130,7 @@ export const MemeMindPage: React.FC = () => {
           className="bg-nb-yellow text-nb-black border-2 border-nb-black shadow-brutal-sm px-6 min-h-[46px] rounded-lg text-sm font-bold inline-flex items-center justify-center gap-2 hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none transition-all disabled:opacity-50 shrink-0"
         >
           <Sparkles className="w-4 h-4" />
-          <span>{generating ? 'Generating Visual...' : 'Generate Visual'}</span>
+          <span>{generating ? 'Generating Meme...' : 'Generate Topic Meme'}</span>
         </button>
       </BentoCard>
 
@@ -119,13 +142,13 @@ export const MemeMindPage: React.FC = () => {
         </div>
       ) : memes.length === 0 ? (
         <EmptyStateBanner
-          title="No MemeMind visuals yet"
+          title="No topic memes yet"
           description={
             cards.length > 0
-              ? 'Pick a concept above and click Generate Visual to create an educational illustration.'
-              : 'Create your first study deck first, then turn tricky concepts into visuals.'
+              ? 'Pick a concept above and click Generate Topic Meme to create an educational meme.'
+              : 'Create your first study deck first, then turn tricky concepts into memes.'
           }
-          actionLabel={cards.length > 0 ? 'Generate First Visual' : 'Create Study Deck'}
+          actionLabel={cards.length > 0 ? 'Generate First Meme' : 'Create Study Deck'}
           onAction={cards.length > 0 ? () => handleGenerateMeme() : () => navigate('/generator')}
           icon={<Smile className="w-6 h-6" />}
         />
@@ -133,12 +156,18 @@ export const MemeMindPage: React.FC = () => {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {memes.map((meme) => (
             <BentoCard key={meme.id} className="bg-nb-white flex flex-col justify-between gap-4">
+              <div className="flex items-center justify-between">
+                <span className="bg-nb-yellow border border-nb-black px-2.5 py-0.5 rounded text-[11px] font-bold uppercase">
+                  Topic Meme
+                </span>
+              </div>
+
               {meme.image_url && (
-                <div className="rounded-lg overflow-hidden border-2 border-nb-black bg-nb-cream aspect-video">
+                <div className="rounded-lg overflow-hidden border-2 border-nb-black bg-nb-cream aspect-video flex items-center justify-center">
                   <img
                     src={meme.image_url}
                     alt={meme.caption}
-                    className="w-full h-full object-cover"
+                    className="w-full h-full object-contain"
                     loading="lazy"
                   />
                 </div>
@@ -148,23 +177,23 @@ export const MemeMindPage: React.FC = () => {
                 <h3 className="font-display font-bold text-base leading-snug">{meme.caption}</h3>
                 <div className="flex items-center gap-2 shrink-0">
                   {meme.image_url && (
-                    <a
-                      href={meme.image_url}
-                      download={`mememind-${meme.id}.jpg`}
+                    <button
+                      type="button"
+                      onClick={() => handleBlobDownload(meme.image_url!, meme.id)}
                       className="p-2 rounded-lg border-2 border-nb-black bg-nb-mint hover:-translate-y-0.5 transition-transform"
-                      title="Download visual"
-                      aria-label="Download visual"
+                      title="Download meme"
+                      aria-label="Download meme"
                     >
                       <Download className="w-4 h-4" />
-                    </a>
+                    </button>
                   )}
                   <button
                     type="button"
                     disabled={generating}
                     onClick={() => handleGenerateMeme(meme.flashcard_id)}
                     className="p-2 rounded-lg border-2 border-nb-black bg-nb-yellow hover:-translate-y-0.5 transition-transform disabled:opacity-50"
-                    title="Regenerate visual"
-                    aria-label="Regenerate visual"
+                    title="Regenerate meme"
+                    aria-label="Regenerate meme"
                   >
                     <RotateCw className="w-4 h-4" />
                   </button>
@@ -172,6 +201,32 @@ export const MemeMindPage: React.FC = () => {
               </div>
             </BentoCard>
           ))}
+        </div>
+      )}
+
+      {/* Real Fetched Memes (D3vd API) */}
+      {realMemes.length > 0 && (
+        <div className="mt-10 space-y-4">
+          <div className="flex items-center gap-2">
+            <span className="bg-nb-blue border-2 border-nb-black px-3 py-1 rounded-md text-xs font-bold uppercase">
+              Study Break • Real Meme Feed
+            </span>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+            {realMemes.map((rm, idx) => (
+              <BentoCard key={`${rm.url}-${idx}`} className="bg-nb-white space-y-3">
+                <div className="rounded-lg overflow-hidden border-2 border-nb-black bg-nb-cream aspect-video flex items-center justify-center">
+                  <img
+                    src={rm.url}
+                    alt={rm.title}
+                    className="w-full h-full object-contain"
+                    loading="lazy"
+                  />
+                </div>
+                <p className="text-xs font-bold line-clamp-2">{rm.title}</p>
+              </BentoCard>
+            ))}
+          </div>
         </div>
       )}
     </AppShell>

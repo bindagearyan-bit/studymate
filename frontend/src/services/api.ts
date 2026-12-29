@@ -224,6 +224,8 @@ export const api = {
       body: JSON.stringify({ flashcard_id: flashcardId }),
     }),
   getMemes: () => apiRequest<MemeAttachment[]>('/mememind'),
+  getRealMemeFeed: () =>
+    apiRequest<Array<{ title: string; url: string; subreddit: string }>>('/mememind/feed'),
 
   generateQuiz: (data: { set_id?: string; topic?: string; count?: number }) =>
     apiRequest<Quiz>('/quizzes/generate', {
