@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { AppShell } from '../layouts/AppShell';
 import { BentoCard, EmptyStateBanner } from '../components/ui';
+import { NbButton, NbDrawer, NbSkeleton } from '../components/ui/nb-components';
 import {
   api,
   type Collection,
@@ -34,6 +35,20 @@ export const QuizArena: React.FC = () => {
   const [generating, setGenerating] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [history, setHistory] = useState<
+    Array<{ id: string; quiz_title: string; score: number; total_questions: number; completed_at: string }>
+  >([]);
+
+  const openHistory = async () => {
+    setHistoryOpen(true);
+    try {
+      const h = await api.getQuizHistory();
+      setHistory(h);
+    } catch {
+      // ignore
+    }
+  };
 
   useEffect(() => {
     api
@@ -112,7 +127,7 @@ export const QuizArena: React.FC = () => {
       )}
 
       {loading ? (
-        <div className="h-64 bg-nb-white border-2 border-nb-black rounded-xl animate-pulse" />
+        <NbSkeleton className="h-64" />
       ) : collections.length === 0 ? (
         <EmptyStateBanner
           title="Create a flashcard deck first"
@@ -293,17 +308,40 @@ export const QuizArena: React.FC = () => {
             </div>
           </div>
 
-          <button
+          <NbButton
             type="button"
             disabled={generating}
             onClick={handleStartQuiz}
-            className="w-full bg-nb-yellow border-2 border-nb-black shadow-brutal-sm min-h-[48px] rounded-lg font-display font-bold text-sm inline-flex items-center justify-center gap-2 disabled:opacity-60"
+            className="w-full min-h-[48px] font-display"
           >
             <Sparkles className="w-4 h-4" />
             <span>{generating ? 'Generating Quiz...' : 'Start Quiz'}</span>
-          </button>
+          </NbButton>
+          <NbButton type="button" variant="white" onClick={openHistory} className="w-full">
+            View Quiz History
+          </NbButton>
         </BentoCard>
       )}
+
+      <NbDrawer open={historyOpen} onClose={() => setHistoryOpen(false)} title="Quiz History">
+        {history.length === 0 ? (
+          <p className="text-sm font-medium text-nb-muted">No quiz attempts recorded yet.</p>
+        ) : (
+          <div className="space-y-2.5">
+            {history.map((h) => (
+              <div
+                key={h.id}
+                className="bg-nb-cream border-2 border-nb-black rounded-lg p-3.5 flex items-center justify-between"
+              >
+                <span className="font-bold text-sm">{h.quiz_title || 'Quiz Attempt'}</span>
+                <span className="bg-nb-yellow border border-nb-black px-2.5 py-0.5 rounded text-xs font-bold tabular-nums">
+                  {h.score} / {h.total_questions}
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
+      </NbDrawer>
     </AppShell>
   );
 };

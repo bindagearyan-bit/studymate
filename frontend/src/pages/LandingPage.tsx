@@ -25,6 +25,7 @@ import {
   DecorativeArrow,
   SectionDivider,
 } from '../components/Decorations';
+import { NbMarquee } from '../components/ui/nb-components';
 
 const workflowSteps = [
   { num: '01', title: 'UPLOAD', desc: 'Upload PDFs, DOCX files or paste study notes.', color: 'bg-nb-yellow' },
@@ -296,6 +297,17 @@ export const LandingPage: React.FC = () => {
           </motion.div>
         </div>
       </section>
+
+      <NbMarquee
+        items={[
+          'Upload PDF, DOCX & TXT',
+          'Concept-First Learning Cards',
+          '3D Practice Flashcards',
+          'MemeMind Visual Hooks',
+          'Quiz Arena & XP Streaks',
+          'Smart Spaced Repetition',
+        ]}
+      />
 
       <SectionDivider label="5-Step Workflow" />
 
