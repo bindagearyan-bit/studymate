@@ -66,8 +66,17 @@ class _GeneratorScreenState extends ConsumerState<GeneratorScreen> {
       if (mounted) {
         context.go('/study?set=${res['set']['id']}');
       }
+    } on DioException catch (e) {
+      final data = e.response?.data;
+      String msg = 'Could not generate flashcards. Please try again.';
+      if (data is Map && data['error'] is Map && data['error']['message'] != null) {
+        msg = data['error']['message'].toString();
+      } else if (e.type == DioExceptionType.receiveTimeout || e.type == DioExceptionType.connectionTimeout) {
+        msg = 'The server took too long to respond. Please try again.';
+      }
+      setState(() => _error = msg);
     } catch (e) {
-      setState(() => _error = e.toString());
+      setState(() => _error = 'Something went wrong. Please try again.');
     } finally {
       if (mounted) setState(() => _generating = false);
     }
