@@ -45,16 +45,26 @@ async def generate_meme(
         raise HTTPException(status_code=404, detail="Flashcard not found.")
     card = card_res.data[0]
 
-    concept = generate_meme_concept_with_gemini(
-        question=card["question"],
-        answer=card["answer"],
-        topic=card.get("topic", "General"),
-    )
+    try:
+        concept = generate_meme_concept_with_gemini(
+            question=card["question"],
+            answer=card["answer"],
+            topic=card.get("topic", "General"),
+        )
+        keywords = concept.keywords
+        caption = concept.caption
+        explanation = concept.concept_explanation
+    except HTTPException:
+        topic_name = card.get("topic", "Study")
+        keywords = [topic_name.lower(), "study", "concept"]
+        caption = f"Me trying to remember {topic_name}: {card['answer'][:65]}"
+        explanation = card.get("simple_explanation") or card["answer"]
+
     image_url, attribution = generate_meme_image(
         question=card["question"],
         answer=card["answer"],
         topic=card.get("topic", "General"),
-        caption=concept.caption,
+        caption=caption,
     )
 
     saved = (
@@ -63,11 +73,11 @@ async def generate_meme(
             {
                 "user_id": user.id,
                 "flashcard_id": card["id"],
-                "keywords": concept.keywords,
+                "keywords": keywords,
                 "image_url": image_url,
                 "source_attribution": attribution,
-                "caption": concept.caption,
-                "concept_explanation": concept.concept_explanation,
+                "caption": caption,
+                "concept_explanation": explanation,
                 "is_fallback": False,
             },
             on_conflict="user_id,flashcard_id",
