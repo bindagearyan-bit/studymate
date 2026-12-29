@@ -24,8 +24,18 @@ class _MemeMindScreenState extends ConsumerState<MemeMindScreen> {
   Future<void> _load() async {
     try {
       final data = await ref.read(apiClientProvider).getMemes();
-      if (mounted) setState(() => _memes = data);
-    } catch (_) {} finally {
+      if (mounted) {
+        setState(() {
+          _memes = data
+              .where((m) {
+                final url = (m['image_url'] ?? '').toString();
+                return url.isNotEmpty && !url.startsWith('data:');
+              })
+              .toList();
+        });
+      }
+    } catch (_) {
+    } finally {
       if (mounted) setState(() => _loading = false);
     }
   }
@@ -42,7 +52,7 @@ class _MemeMindScreenState extends ConsumerState<MemeMindScreen> {
               ? Container(
                   padding: const EdgeInsets.all(24),
                   decoration: BoxDecoration(color: StudyMateColors.lavenderSoft, borderRadius: BorderRadius.circular(28)),
-                  child: const Text('No MemeMind visuals yet. Generate one from your web or study deck!'),
+                  child: const Text('No MemeMind visuals yet. Generate one from your study deck!'),
                 )
               : Column(
                   children: _memes
@@ -57,25 +67,21 @@ class _MemeMindScreenState extends ConsumerState<MemeMindScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Container(
-                                height: 140,
-                                width: double.infinity,
-                                alignment: Alignment.center,
-                                padding: const EdgeInsets.all(16),
-                                decoration: BoxDecoration(
-                                  color: StudyMateColors.lavenderSoft,
-                                  borderRadius: BorderRadius.circular(20),
+                              if ((m['image_url'] ?? '').toString().isNotEmpty)
+                                ClipRRect(
+                                  borderRadius: BorderRadius.circular(18),
+                                  child: Image.network(
+                                    m['image_url'],
+                                    width: double.infinity,
+                                    height: 200,
+                                    fit: BoxFit.contain,
+                                    errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                                  ),
                                 ),
-                                child: Text(
-                                  '"${m['caption'] ?? ''}"',
-                                  textAlign: TextAlign.center,
-                                  style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
-                                ),
-                              ),
                               const SizedBox(height: 10),
                               Text(
-                                m['concept_explanation'] ?? '',
-                                style: const TextStyle(fontSize: 13, color: StudyMateColors.onSurfaceMuted),
+                                m['caption'] ?? '',
+                                style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
                               ),
                             ],
                           ),
