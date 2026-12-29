@@ -40,6 +40,9 @@ def _get_memegen_templates() -> list[str]:
     return ["drake", "distracted", "buzz", "fry", "doge", "one-does-not-simply"]
 
 
+_READABLE_TEMPLATES = ["drake", "fry", "buzz", "doge", "change", "two-buttons", "astronaut"]
+
+
 def generate_meme_image(
     question: str,
     answer: str,
@@ -47,16 +50,15 @@ def generate_meme_image(
     caption: str,
 ) -> tuple[str, str]:
     """
-    Generate a topic-related educational meme using Memegen.link templates.
-    Returns (image_url, attribution).
+    Generate a topic-related educational meme using clean, readable Memegen.link templates.
     """
-    templates = _get_memegen_templates()
-    template_id = random.choice(templates)
+    template_id = random.choice(_READABLE_TEMPLATES)
 
-    words = (caption or f"{topic} {answer}").strip().split()
+    # Keep top/bottom text concise so it renders large and clearly visible
+    words = (caption or f"{topic}: {answer}").strip().split()[:14]
     mid = max(1, len(words) // 2)
     top_text = " ".join(words[:mid])
-    bottom_text = " ".join(words[mid:]) if len(words) > 1 else topic
+    bottom_text = " ".join(words[mid:]) if len(words) > 1 else answer[:40]
 
     encoded_top = encode_memegen_text(top_text)
     encoded_bottom = encode_memegen_text(bottom_text)

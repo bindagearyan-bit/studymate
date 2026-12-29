@@ -11,7 +11,6 @@ export const MemeMindPage: React.FC = () => {
   const initialCardId = searchParams.get('card') || '';
 
   const [memes, setMemes] = useState<MemeAttachment[]>([]);
-  const [realMemes, setRealMemes] = useState<Array<{ title: string; url: string; subreddit: string }>>([]);
   const [cards, setCards] = useState<Flashcard[]>([]);
   const [selectedCardId, setSelectedCardId] = useState(initialCardId);
   const [loading, setLoading] = useState(true);
@@ -20,16 +19,12 @@ export const MemeMindPage: React.FC = () => {
 
   useEffect(() => {
     let mounted = true;
-    Promise.all([
-      api.getMemes(),
-      api.getFlashcards(),
-      api.getRealMemeFeed().catch(() => []),
-    ])
-      .then(([m, c, feed]) => {
+    Promise.all([api.getMemes(), api.getFlashcards()])
+      .then(([m, c]) => {
         if (!mounted) return;
-        setMemes(m);
+        // Filter out legacy Pollinations base64 images
+        setMemes(m.filter((item) => item.image_url && !item.image_url.startsWith('data:')));
         setCards(c);
-        setRealMemes(feed);
         if (!initialCardId && c.length > 0) {
           setSelectedCardId(c[0].id);
         }
@@ -153,7 +148,7 @@ export const MemeMindPage: React.FC = () => {
           icon={<Smile className="w-6 h-6" />}
         />
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
           {memes.map((meme) => (
             <BentoCard key={meme.id} className="bg-nb-white flex flex-col justify-between gap-4">
               <div className="flex items-center justify-between">
@@ -163,11 +158,11 @@ export const MemeMindPage: React.FC = () => {
               </div>
 
               {meme.image_url && (
-                <div className="rounded-lg overflow-hidden border-2 border-nb-black bg-nb-cream aspect-video flex items-center justify-center">
+                <div className="rounded-lg overflow-hidden border-2 border-nb-black bg-nb-cream flex items-center justify-center p-2">
                   <img
                     src={meme.image_url}
                     alt={meme.caption}
-                    className="w-full h-full object-contain"
+                    className="w-full max-h-[360px] object-contain"
                     loading="lazy"
                   />
                 </div>
@@ -201,32 +196,6 @@ export const MemeMindPage: React.FC = () => {
               </div>
             </BentoCard>
           ))}
-        </div>
-      )}
-
-      {/* Real Fetched Memes (D3vd API) */}
-      {realMemes.length > 0 && (
-        <div className="mt-10 space-y-4">
-          <div className="flex items-center gap-2">
-            <span className="bg-nb-blue border-2 border-nb-black px-3 py-1 rounded-md text-xs font-bold uppercase">
-              Study Break • Real Meme Feed
-            </span>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-            {realMemes.map((rm, idx) => (
-              <BentoCard key={`${rm.url}-${idx}`} className="bg-nb-white space-y-3">
-                <div className="rounded-lg overflow-hidden border-2 border-nb-black bg-nb-cream aspect-video flex items-center justify-center">
-                  <img
-                    src={rm.url}
-                    alt={rm.title}
-                    className="w-full h-full object-contain"
-                    loading="lazy"
-                  />
-                </div>
-                <p className="text-xs font-bold line-clamp-2">{rm.title}</p>
-              </BentoCard>
-            ))}
-          </div>
         </div>
       )}
     </AppShell>
