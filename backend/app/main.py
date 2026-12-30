@@ -3,7 +3,7 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from app.core.config import get_settings
-from app.api import users, flashcards, collections, mememind, quizzes, revision, analytics
+from app.api import users, flashcards, collections, mememind, quizzes, revision, analytics, examready
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
 settings = get_settings()
@@ -59,3 +59,4 @@ app.include_router(mememind.router, prefix=settings.API_V1_PREFIX)
 app.include_router(quizzes.router, prefix=settings.API_V1_PREFIX)
 app.include_router(revision.router, prefix=settings.API_V1_PREFIX)
 app.include_router(analytics.router, prefix=settings.API_V1_PREFIX)
+app.include_router(examready.router, prefix=settings.API_V1_PREFIX)

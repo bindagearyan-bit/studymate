@@ -11,6 +11,7 @@ import {
   LogOut,
   Flame,
   Bell,
+  GraduationCap,
 } from 'lucide-react';
 import { useAuth } from '../store/AuthContext';
 import { WorkspaceDecorations } from '../components/Decorations';
@@ -22,6 +23,7 @@ const navItems = [
   { to: '/study', label: 'Study Deck', icon: Layers },
   { to: '/mememind', label: 'MemeMind', icon: Smile },
   { to: '/quiz', label: 'Quiz Arena', icon: Trophy },
+  { to: '/examready', label: 'ExamReady', icon: GraduationCap },
   { to: '/analytics', label: 'Analytics', icon: BarChart3 },
 ];
 

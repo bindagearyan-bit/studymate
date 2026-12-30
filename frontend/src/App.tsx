@@ -22,6 +22,9 @@ const QuizArena = lazy(() =>
 const AnalyticsPage = lazy(() =>
   import('./pages/AnalyticsPage').then((m) => ({ default: m.AnalyticsPage }))
 );
+const ExamReadyPage = lazy(() =>
+  import('./pages/ExamReadyPage').then((m) => ({ default: m.ExamReadyPage }))
+);
 
 const PageLoader = () => (
   <div className="min-h-screen bg-nb-cream bg-dots flex items-center justify-center p-4">
@@ -91,6 +94,14 @@ export function App() {
               element={
                 <ProtectedRoute>
                   <AnalyticsPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/examready"
+              element={
+                <ProtectedRoute>
+                  <ExamReadyPage />
                 </ProtectedRoute>
               }
             />
