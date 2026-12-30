@@ -37,6 +37,27 @@ class ApiClient {
           }
           handler.next(options);
         },
+        onError: (error, handler) async {
+          if (error.response?.statusCode == 401 &&
+              error.requestOptions.extra['retried'] != true &&
+              ApiConfig.isSupabaseConfigured) {
+            try {
+              final refreshed = await Supabase.instance.client.auth.refreshSession();
+              final newToken = refreshed.session?.accessToken;
+              if (newToken != null && newToken.isNotEmpty) {
+                await _storage.write(key: 'access_token', value: newToken);
+                final opts = error.requestOptions;
+                opts.extra['retried'] = true;
+                opts.headers['Authorization'] = 'Bearer $newToken';
+                final cloneReq = await _dio.fetch(opts);
+                return handler.resolve(cloneReq);
+              }
+            } catch (_) {
+              // Fall through to original 401 error
+            }
+          }
+          handler.next(error);
+        },
       ),
     );
   }
