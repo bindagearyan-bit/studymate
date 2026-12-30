@@ -40,6 +40,26 @@ export const AvatarModal: React.FC<{
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  React.useEffect(() => {
+    if (!open) return;
+    setError(null);
+    const url = profile?.avatar_url;
+    if (url && url.includes('api.dicebear.com')) {
+      try {
+        const parsed = new URL(url);
+        const parts = parsed.pathname.split('/');
+        const parsedStyle = parts[2];
+        const parsedSeed = parsed.searchParams.get('seed');
+        const parsedBg = parsed.searchParams.get('backgroundColor');
+        if (parsedStyle && STYLES.some((s) => s.id === parsedStyle)) setStyle(parsedStyle);
+        if (parsedSeed) setSeed(parsedSeed);
+        if (parsedBg) setBgHex(parsedBg);
+      } catch {
+        // ignore invalid URL
+      }
+    }
+  }, [open, profile?.avatar_url]);
+
   if (!open) return null;
 
   const previewUrl = buildDiceBearUrl(style, seed, bgHex);
@@ -74,15 +94,22 @@ export const AvatarModal: React.FC<{
       role="dialog"
       aria-modal="true"
       aria-label="Customize Profile Avatar"
+      onClick={() => {
+        if (!saving) onClose();
+      }}
     >
-      <div className="w-full max-w-md bg-nb-white border-2 border-nb-black shadow-brutal-lg rounded-xl p-6 space-y-5">
+      <div
+        className="w-full max-w-md bg-nb-white border-2 border-nb-black shadow-brutal-lg rounded-xl p-6 space-y-5"
+        onClick={(e) => e.stopPropagation()}
+      >
         <div className="flex items-center justify-between border-b-2 border-nb-black pb-3">
           <h2 className="font-display font-bold text-xl">Customize Avatar</h2>
           <button
             type="button"
             onClick={onClose}
+            disabled={saving}
             aria-label="Close"
-            className="w-9 h-9 rounded-lg border-2 border-nb-black bg-nb-cream flex items-center justify-center hover:bg-nb-coral"
+            className="w-9 h-9 rounded-lg border-2 border-nb-black bg-nb-cream flex items-center justify-center hover:bg-nb-coral disabled:opacity-50"
           >
             <X className="w-4 h-4" />
           </button>

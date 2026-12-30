@@ -23,10 +23,29 @@ async function getAuthHeaders(): Promise<Record<string, string>> {
   return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
+const CACHE_TTL_MS = 15000;
+const getCache = new Map<string, { expiresAt: number; data: unknown }>();
+const CACHEABLE_PATHS = new Set(['/users/me', '/collections', '/analytics/overview']);
+
+export function clearApiCache(): void {
+  getCache.clear();
+}
+
 export async function apiRequest<T>(
   path: string,
-  options: RequestInit = {}
+  options: RequestInit = {},
+  _retried = false
 ): Promise<T> {
+  const method = (options.method || 'GET').toUpperCase();
+  if (method === 'GET' && CACHEABLE_PATHS.has(path)) {
+    const cached = getCache.get(path);
+    if (cached && cached.expiresAt > Date.now()) {
+      return cached.data as T;
+    }
+  } else if (method !== 'GET') {
+    getCache.clear();
+  }
+
   const authHeaders = await getAuthHeaders();
   const isFormData = options.body instanceof FormData;
 
@@ -38,6 +57,12 @@ export async function apiRequest<T>(
 
   const controller = new AbortController();
   const timeoutId = window.setTimeout(() => controller.abort(), 120000);
+  const externalSignal = options.signal;
+  const onExternalAbort = () => controller.abort();
+  if (externalSignal) {
+    if (externalSignal.aborted) controller.abort();
+    else externalSignal.addEventListener('abort', onExternalAbort, { once: true });
+  }
 
   let response: Response;
   try {
@@ -48,11 +73,14 @@ export async function apiRequest<T>(
     });
   } catch (err) {
     window.clearTimeout(timeoutId);
+    externalSignal?.removeEventListener('abort', onExternalAbort);
     if (err instanceof DOMException && err.name === 'AbortError') {
       throw new ApiError(
-        'AI generation is taking longer than expected. Please try again.',
+        externalSignal?.aborted
+          ? 'Request cancelled.'
+          : 'AI generation is taking longer than expected. Please try again.',
         504,
-        'GEMINI_TIMEOUT'
+        externalSignal?.aborted ? 'CANCELLED' : 'GEMINI_TIMEOUT'
       );
     }
     throw new ApiError(
@@ -62,6 +90,14 @@ export async function apiRequest<T>(
     );
   } finally {
     window.clearTimeout(timeoutId);
+    externalSignal?.removeEventListener('abort', onExternalAbort);
+  }
+
+  if (response.status === 401 && !_retried && supabase) {
+    const { data, error } = await supabase.auth.refreshSession();
+    if (!error && data.session) {
+      return apiRequest<T>(path, options, true);
+    }
   }
 
   if (!response.ok) {
@@ -83,7 +119,11 @@ export async function apiRequest<T>(
     return undefined as T;
   }
 
-  return response.json() as Promise<T>;
+  const data = (await response.json()) as T;
+  if (method === 'GET' && CACHEABLE_PATHS.has(path)) {
+    getCache.set(path, { expiresAt: Date.now() + CACHE_TTL_MS, data });
+  }
+  return data;
 }
 
 export interface UserProfile {

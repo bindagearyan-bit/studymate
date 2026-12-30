@@ -23,29 +23,43 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
 
+  const inFlightProfile = React.useRef<Promise<void> | null>(null);
+
   const refreshProfile = useCallback(async () => {
     if (!supabase) return;
-    const { data } = await supabase.auth.getSession();
-    if (!data.session) {
-      setProfile(null);
-      return;
-    }
-    try {
-      const me = await api.getMe();
-      setProfile(me);
-    } catch {
+    if (inFlightProfile.current) return inFlightProfile.current;
+
+    const run = (async () => {
+      const { data } = await supabase.auth.getSession();
+      if (!data.session) {
+        setProfile(null);
+        return;
+      }
       const fallbackName =
         (data.session.user.user_metadata?.full_name as string) ||
         data.session.user.email?.split('@')[0] ||
         'Student';
-      setProfile({
-        id: data.session.user.id,
-        email: data.session.user.email,
-        full_name: fallbackName,
-        xp_total: 0,
-        streak_days: 0,
-      });
-    }
+      setProfile((prev) =>
+        prev ?? {
+          id: data.session!.user.id,
+          email: data.session!.user.email,
+          full_name: fallbackName,
+          xp_total: 0,
+          streak_days: 0,
+        }
+      );
+      try {
+        const me = await api.getMe();
+        setProfile(me);
+      } catch {
+        // Keep fallback profile if backend is waking up
+      }
+    })().finally(() => {
+      inFlightProfile.current = null;
+    });
+
+    inFlightProfile.current = run;
+    return run;
   }, []);
 
   useEffect(() => {
@@ -57,19 +71,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     supabase.auth.getSession().then(({ data }) => {
       setSession(data.session);
       setUser(data.session?.user ?? null);
+      setLoading(false);
       if (data.session) {
-        refreshProfile().finally(() => setLoading(false));
-      } else {
-        setLoading(false);
+        refreshProfile();
       }
     });
 
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+    const { data: listener } = supabase.auth.onAuthStateChange((event, nextSession) => {
       setSession(nextSession);
       setUser(nextSession?.user ?? null);
-      if (nextSession) {
+      if (nextSession && (event === 'SIGNED_IN' || event === 'USER_UPDATED')) {
         refreshProfile();
-      } else {
+      } else if (!nextSession) {
         setProfile(null);
       }
     });

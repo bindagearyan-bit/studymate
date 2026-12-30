@@ -55,14 +55,28 @@ def get_analytics_overview(user: AuthenticatedUser = Depends(get_current_user)):
         or []
     )
 
-    rev_by_card = {r["flashcard_id"]: r for r in revisions}
-    mastered = sum(1 for r in revisions if r.get("mastery_status") == "mastered")
-    due_today = sum(1 for r in revisions if (r.get("next_review_at") or "") <= now_iso)
-    upcoming = max(0, len(revisions) - due_today)
-    completed_revisions = sum(1 for r in revisions if r.get("last_reviewed_at"))
+    valid_card_ids = {c["id"] for c in cards}
+    rev_by_card = {
+        r["flashcard_id"]: r
+        for r in revisions
+        if r.get("flashcard_id") in valid_card_ids
+    }
+    valid_revisions = list(rev_by_card.values())
+
+    mastered = sum(1 for r in valid_revisions if r.get("mastery_status") == "mastered")
+    unreviewed = max(0, len(valid_card_ids) - len(valid_revisions))
+    due_revisions = sum(
+        1
+        for r in valid_revisions
+        if r.get("mastery_status") != "mastered"
+        and (r.get("next_review_at") or "") <= now_iso
+    )
+    due_today = due_revisions + unreviewed
+    upcoming = max(0, len(valid_card_ids) - mastered - due_today)
+    completed_revisions = sum(1 for r in valid_revisions if r.get("last_reviewed_at"))
 
     good_or_easy = sum(
-        1 for r in revisions if r.get("last_rating") in {"good", "easy"}
+        1 for r in valid_revisions if r.get("last_rating") in {"good", "easy"}
     )
     rev_accuracy = (good_or_easy / completed_revisions * 100) if completed_revisions else 0.0
     quiz_accuracy = (

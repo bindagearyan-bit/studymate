@@ -16,6 +16,7 @@ def get_due_revisions(user: AuthenticatedUser = Depends(get_current_user)):
         db.table("revision_records")
         .select("flashcard_id")
         .eq("user_id", user.id)
+        .neq("mastery_status", "mastered")
         .lte("next_review_at", now_iso)
         .limit(50)
         .execute()
