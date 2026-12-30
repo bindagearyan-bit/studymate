@@ -160,7 +160,7 @@ async def generate_exam_answer(
         combined_notes = combined_notes[:25000]
 
     settings = get_settings()
-    if not settings.gemini_api_key:
+    if not settings.GEMINI_API_KEY:
         raise HTTPException(status_code=503, detail="Gemini API key is not configured.")
 
     length_guide = {
@@ -181,9 +181,9 @@ async def generate_exam_answer(
     )
 
     try:
-        client = genai.Client(api_key=settings.gemini_api_key)
+        client = genai.Client(api_key=settings.GEMINI_API_KEY)
         response = client.models.generate_content(
-            model=settings.gemini_model,
+            model=settings.GEMINI_MODEL,
             contents=prompt,
             config=types.GenerateContentConfig(
                 response_mime_type="application/json",
