@@ -29,5 +29,9 @@ subprojects {
             compileSdk = 36
         }
     }
+    tasks.withType<org.gradle.api.tasks.bundling.Zip>().configureEach {
+        duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+        exclude("**/desktop.ini")
+    }
 }
 

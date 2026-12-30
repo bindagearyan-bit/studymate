@@ -33,13 +33,12 @@ class _GeneratorScreenState extends ConsumerState<GeneratorScreen> {
   }
 
   Future<void> _pickFile() async {
-    final res = await FilePicker.platform.pickFiles(
+    final res = await FilePicker.pickFiles(
       type: FileType.custom,
       allowedExtensions: ['pdf', 'docx', 'txt'],
-      withData: true,
     );
-    if (res != null && res.files.isNotEmpty) {
-      setState(() => _pickedFile = res.files.first);
+    if (res.isNotEmpty) {
+      setState(() => _pickedFile = res.first);
     }
   }
 
@@ -59,8 +58,8 @@ class _GeneratorScreenState extends ConsumerState<GeneratorScreen> {
         'difficulty': _difficulty,
         'count': _count.toString(),
         if (_notesCtrl.text.trim().isNotEmpty) 'notes': _notesCtrl.text.trim(),
-        if (_pickedFile?.bytes != null)
-          'file': MultipartFile.fromBytes(_pickedFile!.bytes!, filename: _pickedFile!.name),
+        if (_pickedFile?.path != null)
+          'file': await MultipartFile.fromFile(_pickedFile!.path!, filename: _pickedFile!.name),
       });
       final res = await ref.read(apiClientProvider).generateFlashcards(form);
       if (mounted) {
