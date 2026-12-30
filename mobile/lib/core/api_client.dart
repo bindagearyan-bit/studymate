@@ -67,6 +67,11 @@ class ApiClient {
     return Map<String, dynamic>.from(res.data);
   }
 
+  Future<Map<String, dynamic>> updateMe(Map<String, dynamic> data) async {
+    final res = await _dio.patch('/users/me', data: data);
+    return Map<String, dynamic>.from(res.data);
+  }
+
   Future<List<Map<String, dynamic>>> getCollections() async {
     final res = await _dio.get('/collections');
     return List<Map<String, dynamic>>.from(res.data);
