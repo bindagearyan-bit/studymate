@@ -1,4 +1,5 @@
 import json
+import logging
 import os
 import re
 import time
@@ -15,6 +16,7 @@ from app.database.supabase_client import get_user_supabase
 from app.services.file_extractor import extract_text_from_upload
 
 router = APIRouter(prefix="/examready", tags=["ExamReady"])
+logger = logging.getLogger("studymate.examready")
 
 DEFAULT_DRIVE_FOLDER_ID = "1N2QMVN2CjH6V5SIlSyTijkN3R3F1MJn0"
 _PAPERS_CACHE: dict = {"expires_at": 0.0, "papers": []}
@@ -150,7 +152,8 @@ async def generate_exam_answer(
     if file is not None:
         try:
             extracted_text = await extract_text_from_upload(file, 15 * 1024 * 1024)
-        except HTTPException:
+        except Exception as exc:
+            logger.warning("ExamReady PDF extraction fallback (%s): %s", file.filename, type(exc).__name__)
             extracted_text = ""
         source_ref = file.filename
 
@@ -199,7 +202,8 @@ async def generate_exam_answer(
             data["source_reference"] = source_ref
         return data
     except Exception as exc:
-        raise HTTPException(status_code=502, detail=f"ExamReady generation failed: {type(exc).__name__}")
+        logger.exception("ExamReady generation failed")
+        raise HTTPException(status_code=502, detail=f"Answer generation is temporarily unavailable ({type(exc).__name__}).")
 
 
 @router.get("/history")

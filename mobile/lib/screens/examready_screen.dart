@@ -65,14 +65,24 @@ class _ExamReadyScreenState extends ConsumerState<ExamReadyScreen> {
       final res = await ref.read(apiClientProvider).generateExamReady(form);
       if (mounted) setState(() => _answer = res);
     } on DioException catch (e) {
-      final data = e.response?.data;
       String msg = 'Could not generate exam answer. Please try again.';
-      if (data is Map) {
-        final err = data['error'];
-        if (err is Map && err['message'] != null) {
-          msg = err['message'].toString();
-        } else if (data['detail'] != null) {
-          msg = data['detail'].toString();
+      if (e.type == DioExceptionType.connectionTimeout ||
+          e.type == DioExceptionType.receiveTimeout ||
+          e.type == DioExceptionType.sendTimeout) {
+        msg = 'The request took too long. Please try again.';
+      } else if (e.type == DioExceptionType.connectionError) {
+        msg = 'No internet connection. Please check your network.';
+      } else if (e.response?.statusCode == 401) {
+        msg = 'Your session has expired. Please sign in again.';
+      } else {
+        final data = e.response?.data;
+        if (data is Map) {
+          final err = data['error'];
+          if (err is Map && err['message'] != null) {
+            msg = err['message'].toString();
+          } else if (data['detail'] != null) {
+            msg = data['detail'].toString();
+          }
         }
       }
       if (mounted) setState(() => _error = msg);
