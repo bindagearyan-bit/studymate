@@ -49,7 +49,8 @@ ThemeData buildStudyMateTheme() {
       onSurface: StudyMateColors.onSurface,
       error: StudyMateColors.error,
     ),
-    textTheme: GoogleFonts.archivoTextTheme(base.textTheme).apply(
+    textTheme: base.textTheme.apply(
+      fontFamily: GoogleFonts.archivo().fontFamily,
       bodyColor: StudyMateColors.onSurface,
       displayColor: StudyMateColors.onSurface,
     ),
