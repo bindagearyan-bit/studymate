@@ -34,7 +34,6 @@ class _MobileAppShellState extends ConsumerState<MobileAppShell> {
     (path: '/study', icon: Icons.layers_rounded, label: 'Study Deck'),
     (path: '/mememind', icon: Icons.emoji_emotions_rounded, label: 'MemeMind'),
     (path: '/quiz', icon: Icons.emoji_events_rounded, label: 'Quiz Arena'),
-    (path: '/examready', icon: Icons.school_rounded, label: 'ExamReady'),
     (path: '/analytics', icon: Icons.bar_chart_rounded, label: 'Analytics'),
   ];
 
