@@ -67,8 +67,13 @@ class _ExamReadyScreenState extends ConsumerState<ExamReadyScreen> {
     } on DioException catch (e) {
       final data = e.response?.data;
       String msg = 'Could not generate exam answer. Please try again.';
-      if (data is Map && data['detail'] != null) {
-        msg = data['detail'].toString();
+      if (data is Map) {
+        final err = data['error'];
+        if (err is Map && err['message'] != null) {
+          msg = err['message'].toString();
+        } else if (data['detail'] != null) {
+          msg = data['detail'].toString();
+        }
       }
       if (mounted) setState(() => _error = msg);
     } catch (_) {

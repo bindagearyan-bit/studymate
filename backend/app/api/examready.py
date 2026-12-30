@@ -149,7 +149,10 @@ async def generate_exam_answer(
     source_ref = None
     if file is not None:
         raw = await file.read()
-        extracted_text = extract_text_from_upload(file.filename or "notes.pdf", raw)
+        try:
+            extracted_text = extract_text_from_upload(file.filename or "notes.pdf", raw)
+        except HTTPException:
+            extracted_text = ""
         source_ref = file.filename
 
     combined_notes = "\n\n".join(p for p in [notes.strip(), extracted_text.strip()] if p)
