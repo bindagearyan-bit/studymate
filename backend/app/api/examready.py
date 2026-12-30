@@ -31,8 +31,7 @@ class ExamAnswerOut(BaseModel):
     example_or_table: str
     conclusion: str
     keywords: list[str]
-    missing_from_notes: Optional[str] = None
-    source_reference: Optional[str] = None
+    missing_from_notes: str
 
 
 class SaveExamAnswerRequest(BaseModel):
