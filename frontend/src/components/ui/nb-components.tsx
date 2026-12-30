@@ -36,9 +36,9 @@ export const NbSkeleton: React.FC<{ className?: string }> = ({ className = '' })
 
 export const NbMarquee: React.FC<{ items: string[] }> = ({ items }) => (
   <div className="w-full overflow-hidden border-y-2 border-nb-black bg-nb-yellow py-2.5 select-none">
-    <div className="flex w-max animate-marquee gap-8 whitespace-nowrap font-display font-bold text-sm uppercase tracking-wider">
+    <div className="animate-marquee gap-8 pr-8 whitespace-nowrap font-display font-bold text-sm uppercase tracking-wider">
       {[...items, ...items].map((text, idx) => (
-        <span key={idx} className="inline-flex items-center gap-3">
+        <span key={idx} className="inline-flex items-center gap-3 shrink-0">
           <span>★</span>
           <span>{text}</span>
         </span>

@@ -57,15 +57,16 @@ class AuthNotifier extends StateNotifier<AuthState> {
     await Supabase.instance.client.auth.signInWithPassword(email: email, password: password);
   }
 
-  Future<void> signUp(String email, String password, String fullName) async {
+  Future<bool> signUp(String email, String password, String fullName) async {
     if (!ApiConfig.isSupabaseConfigured) {
       throw Exception('Supabase is not configured. Pass --dart-define=SUPABASE_URL=... and SUPABASE_ANON_KEY=...');
     }
-    await Supabase.instance.client.auth.signUp(
+    final res = await Supabase.instance.client.auth.signUp(
       email: email,
       password: password,
       data: {'full_name': fullName},
     );
+    return res.session == null;
   }
 
   Future<void> signOut() async {

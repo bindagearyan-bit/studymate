@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../core/api_client.dart';
 import '../core/theme.dart';
 import '../providers/auth_provider.dart';
@@ -30,6 +31,13 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
   }
 
   Future<void> _submit() async {
+    if (_loading) return;
+    final email = _emailCtrl.text.trim();
+    final password = _passwordCtrl.text;
+    if (email.isEmpty || password.isEmpty) {
+      setState(() => _error = 'Please enter both email and password.');
+      return;
+    }
     setState(() {
       _loading = true;
       _error = null;
@@ -37,17 +45,28 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     try {
       final notifier = ref.read(authProvider.notifier);
       if (_isSignUp) {
-        await notifier.signUp(
-          _emailCtrl.text.trim(),
-          _passwordCtrl.text,
+        final needsConfirmation = await notifier.signUp(
+          email,
+          password,
           _nameCtrl.text.trim().isEmpty ? 'Student' : _nameCtrl.text.trim(),
         );
+        if (needsConfirmation) {
+          if (mounted) {
+            setState(() {
+              _isSignUp = false;
+              _error = 'Account created! Please check your email to confirm, then sign in.';
+            });
+          }
+          return;
+        }
       } else {
-        await notifier.signIn(_emailCtrl.text.trim(), _passwordCtrl.text);
+        await notifier.signIn(email, password);
       }
       if (mounted) context.go('/dashboard');
+    } on AuthException catch (e) {
+      if (mounted) setState(() => _error = e.message);
     } catch (e) {
-      setState(() => _error = e.toString());
+      if (mounted) setState(() => _error = 'Authentication failed. Please try again.');
     } finally {
       if (mounted) setState(() => _loading = false);
     }
