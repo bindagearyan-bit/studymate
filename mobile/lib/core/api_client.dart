@@ -169,6 +169,11 @@ class ApiClient {
     return Map<String, dynamic>.from(res.data);
   }
 
+  Future<Map<String, dynamic>> generateExamReady(FormData formData) async {
+    final res = await _dio.post('/examready/generate', data: formData);
+    return Map<String, dynamic>.from(res.data);
+  }
+
   Future<Map<String, dynamic>> getAnalyticsOverview() async {
     final res = await _dio.get('/analytics/overview');
     return Map<String, dynamic>.from(res.data);

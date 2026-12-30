@@ -4,6 +4,7 @@ import '../providers/auth_provider.dart';
 import '../screens/analytics_screen.dart';
 import '../screens/auth_screen.dart';
 import '../screens/dashboard_screen.dart';
+import '../screens/examready_screen.dart';
 import '../screens/generator_screen.dart';
 import '../screens/landing_screen.dart';
 import '../screens/mememind_screen.dart';
@@ -34,6 +35,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(path: '/mememind', builder: (_, __) => const MemeMindScreen()),
       GoRoute(path: '/quiz', builder: (_, __) => const QuizArenaScreen()),
+      GoRoute(path: '/examready', builder: (_, __) => const ExamReadyScreen()),
       GoRoute(path: '/analytics', builder: (_, __) => const AnalyticsScreen()),
     ],
   );
