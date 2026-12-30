@@ -148,9 +148,8 @@ async def generate_exam_answer(
     extracted_text = ""
     source_ref = None
     if file is not None:
-        raw = await file.read()
         try:
-            extracted_text = extract_text_from_upload(file.filename or "notes.pdf", raw)
+            extracted_text = await extract_text_from_upload(file, 15 * 1024 * 1024)
         except HTTPException:
             extracted_text = ""
         source_ref = file.filename
