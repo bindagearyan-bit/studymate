@@ -17,6 +17,8 @@ class _QuizArenaScreenState extends ConsumerState<QuizArenaScreen> {
   Map<String, dynamic>? _result;
   final Map<String, int> _answers = {};
   int _qIdx = 0;
+  bool _reviewing = false;
+  int _reviewIdx = 0;
   bool _loading = true;
 
   @override
@@ -42,6 +44,8 @@ class _QuizArenaScreenState extends ConsumerState<QuizArenaScreen> {
         setState(() {
           _quiz = q;
           _result = null;
+          _reviewing = false;
+          _reviewIdx = 0;
           _answers.clear();
           _qIdx = 0;
         });
@@ -70,32 +74,7 @@ class _QuizArenaScreenState extends ConsumerState<QuizArenaScreen> {
       child: _loading
           ? const Center(child: Padding(padding: EdgeInsets.all(32), child: CircularProgressIndicator()))
           : _result != null
-              ? Container(
-                  padding: const EdgeInsets.all(24),
-                  decoration: BoxDecoration(color: StudyMateColors.lemonYellow, borderRadius: BorderRadius.circular(28)),
-                  child: Column(
-                    children: [
-                      Text(
-                        '${_result!['score']} / ${_result!['total_questions']}',
-                        style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w800),
-                      ),
-                      Text('+${_result!['xp_earned']} XP earned!'),
-                      const SizedBox(height: 16),
-                      ElevatedButton(
-                        onPressed: () => setState(() {
-                          _quiz = null;
-                          _result = null;
-                        }),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: StudyMateColors.charcoal,
-                          foregroundColor: StudyMateColors.creamWhite,
-                          shape: const StadiumBorder(),
-                        ),
-                        child: const Text('Back to Quiz Setup'),
-                      ),
-                    ],
-                  ),
-                )
+              ? (_reviewing ? _buildAnswerReview() : _buildResultCard())
               : _quiz != null
                   ? _buildActiveQuiz()
                   : _collections.isEmpty
@@ -130,6 +109,205 @@ class _QuizArenaScreenState extends ConsumerState<QuizArenaScreen> {
                               )
                               .toList(),
                         ),
+    );
+  }
+
+  Widget _buildResultCard() {
+    final total = (_result!['total_questions'] as num?)?.toInt() ?? 0;
+    final score = (_result!['score'] as num?)?.toInt() ?? 0;
+    final questions = List<Map<String, dynamic>>.from(_quiz?['questions'] ?? []);
+    final unanswered = questions.where((q) => _answers[q['id']] == null).length;
+    final wrong = (total - score - unanswered).clamp(0, total);
+
+    return Container(
+      padding: const EdgeInsets.all(24),
+      decoration: BoxDecoration(
+        color: StudyMateColors.lemonYellow,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: StudyMateColors.charcoal, width: 2),
+        boxShadow: const [BoxShadow(color: StudyMateColors.charcoal, offset: Offset(4, 4))],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            '$score / $total',
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 36, fontWeight: FontWeight.w900),
+          ),
+          Text(
+            '+${_result!['xp_earned']} XP earned!',
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
+          ),
+          const SizedBox(height: 16),
+          Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              _StatChip(label: 'Correct: $score', color: StudyMateColors.mintGreen),
+              _StatChip(label: 'Wrong: $wrong', color: StudyMateColors.coralSoft),
+              if (unanswered > 0)
+                _StatChip(label: 'Unanswered: $unanswered', color: StudyMateColors.surfaceWhite),
+            ],
+          ),
+          const SizedBox(height: 20),
+          ElevatedButton.icon(
+            onPressed: questions.isEmpty
+                ? null
+                : () => setState(() {
+                      _reviewing = true;
+                      _reviewIdx = 0;
+                    }),
+            icon: const Icon(Icons.fact_check_rounded, size: 18),
+            label: const Text('Review My Answers'),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: StudyMateColors.surfaceWhite,
+              foregroundColor: StudyMateColors.charcoal,
+              padding: const EdgeInsets.symmetric(vertical: 14),
+              side: const BorderSide(color: StudyMateColors.charcoal, width: 2),
+            ),
+          ),
+          const SizedBox(height: 10),
+          ElevatedButton(
+            onPressed: () => setState(() {
+              _quiz = null;
+              _result = null;
+              _reviewing = false;
+            }),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: StudyMateColors.charcoal,
+              foregroundColor: StudyMateColors.creamWhite,
+              padding: const EdgeInsets.symmetric(vertical: 14),
+            ),
+            child: const Text('Back to Quiz Setup'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildAnswerReview() {
+    final questions = List<Map<String, dynamic>>.from(_quiz?['questions'] ?? []);
+    if (questions.isEmpty) return _buildResultCard();
+    final q = questions[_reviewIdx];
+    final options = List<String>.from(q['options'] ?? []);
+    final selectedIdx = _answers[q['id']];
+    final correctIdx = (q['correct_index'] as num?)?.toInt();
+    final isUnanswered = selectedIdx == null;
+    final isCorrect = !isUnanswered && correctIdx != null && selectedIdx == correctIdx;
+    final explanation = (q['explanation'] ?? '').toString();
+
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: StudyMateColors.surfaceWhite,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: StudyMateColors.charcoal, width: 2),
+        boxShadow: const [BoxShadow(color: StudyMateColors.charcoal, offset: Offset(4, 4))],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                'Question ${_reviewIdx + 1} of ${questions.length}',
+                style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: isUnanswered
+                      ? StudyMateColors.lemonYellow
+                      : (isCorrect ? StudyMateColors.mintGreen : StudyMateColors.coralSoft),
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: StudyMateColors.charcoal, width: 1.5),
+                ),
+                child: Text(
+                  isUnanswered ? 'Unanswered' : (isCorrect ? 'Correct' : 'Incorrect'),
+                  style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Text(
+            (q['question'] ?? '').toString(),
+            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+          ),
+          const SizedBox(height: 12),
+          ...options.asMap().entries.map((entry) {
+            final idx = entry.key;
+            final text = entry.value;
+            final isThisCorrect = correctIdx == idx;
+            final isThisSelected = selectedIdx == idx;
+            Color bg = StudyMateColors.creamWhite;
+            if (isThisCorrect) {
+              bg = StudyMateColors.mintGreen;
+            } else if (isThisSelected && !isThisCorrect) {
+              bg = StudyMateColors.coralSoft;
+            }
+            return Container(
+              margin: const EdgeInsets.only(bottom: 8),
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: bg,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: StudyMateColors.charcoal, width: isThisCorrect || isThisSelected ? 2 : 1.5),
+              ),
+              child: Text(text, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+            );
+          }),
+          if (explanation.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: StudyMateColors.skyBlueSoft,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: StudyMateColors.charcoal, width: 1.5),
+              ),
+              child: Text('Explanation: $explanation', style: const TextStyle(fontSize: 13)),
+            ),
+          ],
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton(
+                  onPressed: _reviewIdx > 0 ? () => setState(() => _reviewIdx--) : null,
+                  child: const Text('Previous'),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: ElevatedButton(
+                  onPressed: _reviewIdx < questions.length - 1
+                      ? () => setState(() => _reviewIdx++)
+                      : () => setState(() => _reviewing = false),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: StudyMateColors.lemonYellow,
+                    foregroundColor: StudyMateColors.charcoal,
+                  ),
+                  child: Text(_reviewIdx < questions.length - 1 ? 'Next' : 'Done Review'),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          TextButton(
+            onPressed: () => setState(() {
+              _quiz = null;
+              _result = null;
+              _reviewing = false;
+            }),
+            child: const Text('Back to Quiz Setup'),
+          ),
+        ],
+      ),
     );
   }
 
@@ -176,6 +354,25 @@ class _QuizArenaScreenState extends ConsumerState<QuizArenaScreen> {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _StatChip extends StatelessWidget {
+  final String label;
+  final Color color;
+  const _StatChip({required this.label, required this.color});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: StudyMateColors.charcoal, width: 1.5),
+      ),
+      child: Text(label, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
     );
   }
 }
